@@ -81,6 +81,8 @@ struct PaywallView: View {
             PerkRow(icon: "infinity",        text: "Unlimited listening time")
             PerkRow(icon: "lock.open.fill",  text: "All premium playlists")
             PerkRow(icon: "icloud.fill",     text: "Syncs across all your devices")
+            PerkRow(icon: "checkmark.seal.fill", text: "No AI generated content")
+            PerkRow(icon: "person.wave.2.fill", text: "Real human voices and nature sounds")
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 16)
