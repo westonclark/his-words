@@ -19,7 +19,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var title: String {
         switch self {
         case .biblicalAffirmations: return "Biblical Affirmations"
-        case .healingFrequencies:   return "Nature Sounds & Healing Frequencies"
+        case .healingFrequencies:   return "Nature Sounds & Calming Frequencies"
         case .childOfAKing:         return "As a Child of a King"
         case .paulsPrayers:         return "Paul's Prayers"
         }
@@ -239,7 +239,7 @@ enum Catalog {
         return Track(
             id: stableID(path),
             title: ambience.displayName,
-            verse: "Solfeggio Healing Frequencies",
+            verse: "Calming Solfeggio Frequencies",
             category: ambience.category,
             duration: 0,
             streamURL: "\(cdnBase)/\(path)",
