@@ -143,7 +143,7 @@ struct AmbienceSelectionView: View {
     }
 
     private func startPlayback(_ album: HealingAlbum) {
-        guard !trial.hasExhaustedTrial else {
+        guard trial.isSubscribed else {
             appState.showPaywall = true
             return
         }
@@ -152,7 +152,7 @@ struct AmbienceSelectionView: View {
     }
 
     private func startPlayback(_ ambience: Ambience) {
-        guard !trial.hasExhaustedTrial else {
+        guard trial.isSubscribed else {
             appState.showPaywall = true
             return
         }

@@ -63,8 +63,6 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $showPlayer) {
             PlayerView()
                 .environmentObject(audio)
-                .environmentObject(trial)
-                .environmentObject(appState)
         }
         .sheet(isPresented: $appState.showPaywall) {
             PaywallView()
@@ -72,8 +70,24 @@ struct HomeView: View {
                 .environmentObject(appState)
                 .environmentObject(storeKit)
         }
-        .onChange(of: trial.hasExhaustedTrial) { _, exhausted in
-            if exhausted { appState.showPaywall = true }
+        .onAppear { presentPaywallIfNeeded() }
+        .onChange(of: storeKit.hasResolvedEntitlements) { _, _ in presentPaywallIfNeeded() }
+        .onChange(of: storeKit.hasResolvedOffers) { _, _ in presentPaywallIfNeeded() }
+    }
+
+    /// Shown once per launch for anyone who isn't subscribed. Waits for
+    /// StoreKit to answer unless the cached status already says subscribed.
+    private func presentPaywallIfNeeded() {
+        guard !appState.hasPresentedLaunchPaywall else { return }
+        guard !trial.isSubscribed else {
+            if storeKit.hasResolvedEntitlements { appState.hasPresentedLaunchPaywall = true }
+            return
+        }
+        guard storeKit.hasResolvedEntitlements, storeKit.hasResolvedOffers else { return }
+        appState.hasPresentedLaunchPaywall = true
+        // Let the onboarding -> home transition finish before presenting.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            appState.showPaywall = true
         }
     }
 

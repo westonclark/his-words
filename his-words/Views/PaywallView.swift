@@ -9,6 +9,7 @@ struct PaywallView: View {
 
     @State private var selectedPlan: Plan = .monthly
     @State private var isPurchasing = false
+    private var trialEligible: Bool { storeKit.isTrialEligible }
 
     enum Plan { case monthly, annual }
 
@@ -61,11 +62,14 @@ struct PaywallView: View {
                     .foregroundColor(.mutedGold)
             }
 
-            Text("Unlock Full Access")
+            Text(trialEligible ? "Try Free for 3 Days" : "Unlock Full Access")
+                .opacity(storeKit.hasResolvedOffers ? 1 : 0)
                 .font(.system(size: 28, weight: .semibold, design: .serif))
                 .foregroundColor(.creamWhite)
 
-            Text("Unlimited access to the full catalog.")
+            Text(trialEligible
+                 ? "Full access, free for 3 days. Cancel anytime."
+                 : "Unlimited access to the full catalog.")
                 .font(.system(size: 15, design: .rounded))
                 .foregroundColor(.mutedCream)
                 .multilineTextAlignment(.center)
@@ -124,11 +128,16 @@ struct PaywallView: View {
     private var subscribeCaption: String {
         if selectedPlan == .annual {
             let price = annualProduct?.displayPrice ?? "$59.99"
-            return "\(price)/year, billed annually"
+            return trialEligible ? "3 days free, then \(price)/year" : "\(price)/year, billed annually"
         } else {
             let price = monthlyProduct?.displayPrice ?? "$9.99"
-            return "\(price)/month, cancel anytime"
+            return trialEligible ? "3 days free, then \(price)/month" : "\(price)/month, cancel anytime"
         }
+    }
+
+    private var buttonTitle: String {
+        if trialEligible { return "Start 3-Day Free Trial" }
+        return selectedPlan == .annual ? "Subscribe Annually" : "Subscribe Monthly"
     }
 
     private var subscribeButton: some View {
@@ -148,7 +157,7 @@ struct PaywallView: View {
             }
         } label: {
             VStack(spacing: 2) {
-                Text(selectedPlan == .annual ? "Subscribe Annually" : "Subscribe Monthly")
+                Text(buttonTitle)
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
                     .foregroundColor(.warmBlack)
                 Text(subscribeCaption)
@@ -182,7 +191,9 @@ struct PaywallView: View {
 
     private var legalText: some View {
         VStack(spacing: 8) {
-            Text("Subscription auto-renews unless cancelled at least 24 hours before the end of the period. Manage in App Store settings.")
+            Text(trialEligible
+                 ? "Your free trial lasts 3 days, then your subscription begins and renews automatically unless cancelled at least 24 hours before the trial or period ends. Payment is charged to your Apple ID. Manage in App Store settings."
+                 : "Subscription auto-renews unless cancelled at least 24 hours before the end of the period. Manage in App Store settings.")
                 .font(.system(size: 11, design: .rounded))
                 .foregroundColor(.mutedCream.opacity(0.6))
                 .multilineTextAlignment(.center)

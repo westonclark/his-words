@@ -27,12 +27,11 @@ struct his_wordsApp: App {
                         downloads?.localURL(for: track)
                     }
                     audio.isPlaybackAllowed = { [weak trial] in
-                        !(trial?.hasExhaustedTrial ?? false)
+                        trial?.isSubscribed ?? false
                     }
                     audio.onPlaybackBlocked = { [weak appState] in
                         appState?.showPaywall = true
                     }
-                    trial.observe(audio)
                     trial.observeSubscriptionStatus(from: storeKit)
                 }
                 .onOpenURL { url in

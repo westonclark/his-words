@@ -10,6 +10,14 @@ final class StoreKitManager: ObservableObject {
     /// so an empty `purchasedProductIDs` isn't mistaken for "not subscribed".
     @Published private(set) var hasResolvedEntitlements = false
 
+    /// Whether this Apple ID can still claim the free-trial intro offer.
+    /// False until `hasResolvedOffers`, so the paywall never promises a trial
+    /// StoreKit won't grant.
+    @Published private(set) var isTrialEligible = false
+    /// True once product loading and the eligibility check have finished,
+    /// whether or not they succeeded.
+    @Published private(set) var hasResolvedOffers = false
+
     private var updateListenerTask: Task<Void, Never>? = nil
 
     private let productIDs = ["com.hiswords.monthly", "com.hiswords.annual"]
@@ -33,6 +41,8 @@ final class StoreKitManager: ObservableObject {
             products.sort { $0.id < $1.id }
         } catch {
         }
+        isTrialEligible = await products.first?.subscription?.isEligibleForIntroOffer ?? false
+        hasResolvedOffers = true
         isLoading = false
     }
 

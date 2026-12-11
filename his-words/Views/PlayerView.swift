@@ -2,8 +2,6 @@ import SwiftUI
 
 struct PlayerView: View {
     @EnvironmentObject var audio: AudioPlayerService
-    @EnvironmentObject var trial: TrialService
-    @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var dragOffset: CGFloat = 0
 
@@ -66,13 +64,6 @@ struct PlayerView: View {
         }
         .offset(y: dragOffset)
         .animation(.interactiveSpring(), value: dragOffset)
-        .onChange(of: trial.hasExhaustedTrial) { _, exhausted in
-            if exhausted {
-                audio.pause()
-                dismiss()
-                appState.showPaywall = true
-            }
-        }
     }
 
     /// The nature album covers have title text baked into the bottom quarter.
@@ -185,13 +176,9 @@ struct PlayerView: View {
         .padding(.bottom, 28)
     }
 
-    /// Subscribers get a scrubber; everyone else gets the trial countdown in
-    /// the same slot, so the layout below doesn't shift between the two.
     @ViewBuilder
     private var progressBar: some View {
-        if !trial.isSubscribed {
-            trialProgress
-        } else if audio.currentTrack?.isLoop == true {
+        if audio.currentTrack?.isLoop == true {
             // A loop has no meaningful position to show — leave the slot empty
             // so the controls don't shift when a scrubber would have been here.
             Color.clear.frame(height: 12)
@@ -256,36 +243,6 @@ struct PlayerView: View {
     private func seconds(at x: CGFloat, width: CGFloat, duration: TimeInterval) -> TimeInterval {
         guard width > 0 else { return 0 }
         return duration * TimeInterval(min(max(x / width, 0), 1))
-    }
-
-    private var trialProgress: some View {
-        Group {
-            if !trial.isSubscribed {
-                VStack(spacing: 6) {
-                    let remaining = trial.remainingFreeSeconds
-                    let fraction  = remaining / TrialService.freeLimit
-
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.charcoal)
-                            Capsule()
-                                .fill(fraction > 0.3 ? Color.mutedGold : Color.red.opacity(0.7))
-                                .frame(width: geo.size.width * CGFloat(fraction))
-                        }
-                        .frame(height: 4)
-                    }
-                    .frame(height: 4)
-
-                    Text(remaining > 0
-                         ? "\(formatTime(remaining)) free remaining"
-                         : "Free time used — subscribe to continue")
-                        .font(.system(size: 12, design: .rounded))
-                        .foregroundColor(.mutedCream)
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 20)
-            }
-        }
     }
 
     /// No close button — the sheet's own swipe-down handles dismissal.
