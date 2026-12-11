@@ -79,7 +79,7 @@
             "internalID": "INTRO99517688",
             "numberOfPeriods": 1,
             "paymentMode": "free",
-            "subscriptionPeriod": "P3D"
+            "subscriptionPeriod": "P1W"
           },
           "localizations": [
             {
@@ -106,7 +106,7 @@
             "internalID": "INTRO5F5E5AD2",
             "numberOfPeriods": 1,
             "paymentMode": "free",
-            "subscriptionPeriod": "P3D"
+            "subscriptionPeriod": "P1W"
           },
           "localizations": [
             {

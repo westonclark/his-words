@@ -62,13 +62,13 @@ struct PaywallView: View {
                     .foregroundColor(.mutedGold)
             }
 
-            Text(trialEligible ? "Try Free for 3 Days" : "Unlock Full Access")
+            Text(trialEligible ? "Try Free for 7 Days" : "Unlock Full Access")
                 .opacity(storeKit.hasResolvedOffers ? 1 : 0)
                 .font(.system(size: 28, weight: .semibold, design: .serif))
                 .foregroundColor(.creamWhite)
 
             Text(trialEligible
-                 ? "Full access, free for 3 days. Cancel anytime."
+                 ? "Full access, free for 7 days. Cancel anytime."
                  : "Unlimited access to the full catalog.")
                 .font(.system(size: 15, design: .rounded))
                 .foregroundColor(.mutedCream)
@@ -128,15 +128,15 @@ struct PaywallView: View {
     private var subscribeCaption: String {
         if selectedPlan == .annual {
             let price = annualProduct?.displayPrice ?? "$59.99"
-            return trialEligible ? "3 days free, then \(price)/year" : "\(price)/year, billed annually"
+            return trialEligible ? "7 days free, then \(price)/year" : "\(price)/year, billed annually"
         } else {
             let price = monthlyProduct?.displayPrice ?? "$9.99"
-            return trialEligible ? "3 days free, then \(price)/month" : "\(price)/month, cancel anytime"
+            return trialEligible ? "7 days free, then \(price)/month" : "\(price)/month, cancel anytime"
         }
     }
 
     private var buttonTitle: String {
-        if trialEligible { return "Start 3-Day Free Trial" }
+        if trialEligible { return "Start 7-Day Free Trial" }
         return selectedPlan == .annual ? "Subscribe Annually" : "Subscribe Monthly"
     }
 
@@ -192,7 +192,7 @@ struct PaywallView: View {
     private var legalText: some View {
         VStack(spacing: 8) {
             Text(trialEligible
-                 ? "Your free trial lasts 3 days, then your subscription begins and renews automatically unless cancelled at least 24 hours before the trial or period ends. Payment is charged to your Apple ID. Manage in App Store settings."
+                 ? "Your free trial lasts 7 days, then your subscription begins and renews automatically unless cancelled at least 24 hours before the trial or period ends. Payment is charged to your Apple ID. Manage in App Store settings."
                  : "Subscription auto-renews unless cancelled at least 24 hours before the end of the period. Manage in App Store settings.")
                 .font(.system(size: 11, design: .rounded))
                 .foregroundColor(.mutedCream.opacity(0.6))
