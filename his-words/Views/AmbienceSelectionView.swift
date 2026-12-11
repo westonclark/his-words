@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Step two of the flow: pick the ambient bed, then playback starts immediately
-/// and runs straight through the topic from the first track.
+/// Step two of the flow: pick the ambient bed, which opens the topic's track
+/// list. Healing frequencies have no list to show, so those play immediately.
 ///
 /// Presented as a list rather than a card grid so it reads as a setting applied
 /// to the topic, not as a second content picker competing with Explore.
@@ -11,7 +11,6 @@ struct AmbienceSelectionView: View {
     @EnvironmentObject var audio: AudioPlayerService
     @EnvironmentObject var trial: TrialService
     @EnvironmentObject var appState: AppState
-    @Environment(\.dismiss) private var dismiss
 
     @State private var showPlayer = false
 
@@ -30,22 +29,7 @@ struct AmbienceSelectionView: View {
                 .padding(.bottom, audio.currentTrack != nil ? 110 : 40)
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { dismiss() } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 16, weight: .semibold))
-                        Text("Back")
-                            .font(.system(size: 17))
-                    }
-                    .foregroundColor(.creamWhite)
-                }
-            }
-        }
+        .appBackButton()
         .fullScreenCover(isPresented: $showPlayer) {
             PlayerView()
                 .environmentObject(audio)
@@ -112,10 +96,18 @@ struct AmbienceSelectionView: View {
             .padding(.bottom, 12)
 
             ForEach(Ambience.allCases) { ambience in
-                Button {
-                    startPlayback(ambience)
-                } label: {
-                    AmbienceRow(ambience: ambience)
+                Group {
+                    if topic == .healingFrequencies {
+                        Button {
+                            startPlayback(ambience)
+                        } label: {
+                            AmbienceRow(ambience: ambience, opensTrackList: false)
+                        }
+                    } else {
+                        NavigationLink(value: TrackListRoute(topic: topic, ambience: ambience)) {
+                            AmbienceRow(ambience: ambience, opensTrackList: true)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
             }
@@ -165,6 +157,8 @@ struct AmbienceSelectionView: View {
 
 private struct AmbienceRow: View {
     let ambience: Ambience
+    /// Picks the trailing cue: a chevron for the track list, or a play button.
+    let opensTrackList: Bool
 
     var body: some View {
         HStack(spacing: 14) {
@@ -185,8 +179,8 @@ private struct AmbienceRow: View {
 
             Spacer(minLength: 8)
 
-            Image(systemName: "play.circle.fill")
-                .font(.system(size: 24))
+            Image(systemName: opensTrackList ? "chevron.right" : "play.circle.fill")
+                .font(.system(size: opensTrackList ? 16 : 24))
                 .foregroundColor(.mutedGold.opacity(0.85))
         }
         .padding(.horizontal, 20)

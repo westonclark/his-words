@@ -32,6 +32,9 @@ struct HomeView: View {
             .navigationDestination(for: Topic.self) { topic in
                 AmbienceSelectionView(topic: topic)
             }
+            .navigationDestination(for: TrackListRoute.self) { route in
+                TrackListView(topic: route.topic, ambience: route.ambience)
+            }
         }
         // Sits outside the stack so it stays put across pushes.
         .overlay(alignment: .bottom) {

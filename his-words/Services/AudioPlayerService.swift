@@ -3,10 +3,10 @@ import Combine
 import MediaPlayer
 import UIKit
 
-/// Playback runs on a single long-lived `AVQueuePlayer`. The whole remaining
-/// playlist is enqueued up front so AVFoundation buffers the next track while
-/// the current one is still playing and advances without a gap — tearing down
-/// a player per track (the old approach) meant a fresh network fetch and an
+/// Playback runs on a single long-lived `AVQueuePlayer`. The next track is
+/// always enqueued behind the current one so AVFoundation buffers it while the
+/// current one is still playing and advances without a gap — tearing down a
+/// player per track (the old approach) meant a fresh network fetch and an
 /// audible stop/start at every boundary.
 final class AudioPlayerService: ObservableObject {
     @Published var isPlaying = false
@@ -30,7 +30,7 @@ final class AudioPlayerService: ObservableObject {
     var localURLProvider: ((Track) -> URL?)?
 
     /// Consulted before resuming or advancing playback. Track *selection* is
-    /// already gated where it happens (e.g. `AmbienceSelectionView` checks the
+    /// already gated where it happens (e.g. `TrackListView` checks the
     /// trial before calling `start`/`play`), but once a track is loaded, the
     /// mini player, the player's own transport controls, and lock-screen
     /// commands can all resume or skip it without going through that gate —
@@ -51,6 +51,17 @@ final class AudioPlayerService: ObservableObject {
     /// Which playlist index each queued item represents, so an advance to the
     /// next item can be reflected in the UI without re-deriving it from URLs.
     private var indexByItem: [ObjectIdentifier: Int] = [:]
+
+    private var cachedArtwork: (imageName: String, artwork: MPMediaItemArtwork)?
+
+    /// The playlist index the queue will be extended with next.
+    private var nextIndexToEnqueue = 0
+
+    /// How many tracks to keep queued behind the current one. Enough for a
+    /// gapless advance; queueing the whole rest of a playlist made the player
+    /// open every file at once, and that contention froze the main thread for
+    /// seconds whenever playback started.
+    private let tracksQueuedAhead = 1
 
     /// Set while the user drags the scrubber, so the time observer doesn't
     /// yank the thumb back to the playhead mid-gesture.
@@ -80,10 +91,10 @@ final class AudioPlayerService: ObservableObject {
 
     // MARK: – Public API
 
-    /// Starts a topic + ambience from the top and plays straight through.
-    func start(_ context: PlaybackContext) {
+    /// Starts a topic + ambience at the given track and plays straight through.
+    func start(_ context: PlaybackContext, startingAt index: Int = 0) {
         self.context = context
-        loadContextPlaylist(startingAt: 0)
+        loadContextPlaylist(startingAt: index)
     }
 
     /// Plays a standalone album. Clears the topic context so the voice and
@@ -162,6 +173,9 @@ final class AudioPlayerService: ObservableObject {
         guard !currentPlaylist.isEmpty, canResumePlayback() else { return }
         if currentIndex + 1 < currentPlaylist.count {
             player.advanceToNextItem()
+            // Sync now rather than waiting on the KVO hop, so a quick second
+            // skip sees the new index and finds the following track queued.
+            currentItemChanged()
         } else if isLooping {
             rebuildQueue(startingAt: 0)
         } else {
@@ -241,23 +255,16 @@ final class AudioPlayerService: ObservableObject {
         )
     }
 
-    /// Enqueues everything from `index` to the end of the playlist. Only jumps
-    /// need this; ordinary track-to-track advances are handled by the queue.
+    /// Restarts the queue at `index`. Only jumps need this; ordinary
+    /// track-to-track advances are handled by the queue, topped up as it goes.
     private func rebuildQueue(startingAt index: Int) {
         guard !currentPlaylist.isEmpty else { return }
         let start = min(max(index, 0), currentPlaylist.count - 1)
 
         isRebuilding = true
         clearQueue()
-
-        for offset in start..<currentPlaylist.count {
-            let track = currentPlaylist[offset]
-            let url = localURLOverrides[track.id] ?? URL(string: track.streamURL)
-            guard let url else { continue }
-            let item = AVPlayerItem(url: url)
-            indexByItem[ObjectIdentifier(item)] = offset
-            player.insert(item, after: nil)
-        }
+        nextIndexToEnqueue = start
+        enqueueTracks(through: start + tracksQueuedAhead)
         isRebuilding = false
 
         configureLooping(for: currentPlaylist[start])
@@ -270,6 +277,20 @@ final class AudioPlayerService: ObservableObject {
         player.play()
         isPlaying = true
         updateNowPlayingInfo()
+    }
+
+    /// Appends playlist tracks to the queue up to and including `last`.
+    private func enqueueTracks(through last: Int) {
+        let end = min(last, currentPlaylist.count - 1)
+        while nextIndexToEnqueue <= end {
+            let offset = nextIndexToEnqueue
+            nextIndexToEnqueue += 1
+            let track = currentPlaylist[offset]
+            guard let url = localURLOverrides[track.id] ?? URL(string: track.streamURL) else { continue }
+            let item = AVPlayerItem(url: url)
+            indexByItem[ObjectIdentifier(item)] = offset
+            player.insert(item, after: nil)
+        }
     }
 
     private func clearQueue() {
@@ -327,6 +348,7 @@ final class AudioPlayerService: ObservableObject {
             return
         }
         guard let index = indexByItem[ObjectIdentifier(item)] else { return }
+        enqueueTracks(through: index + tracksQueuedAhead)
         currentIndex = index
         currentTrack = currentPlaylist[index]
         playbackTime = 0
@@ -398,11 +420,25 @@ final class AudioPlayerService: ObservableObject {
         if let verse = currentTrack?.verse {
             info[MPMediaItemPropertyArtist] = verse
         }
-        if let imageName = currentPlaylistImageName, let image = UIImage(named: imageName) {
-            let squareImage = image.croppedToSquare()
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: squareImage.size) { _ in squareImage }
+        if let artwork = artwork(for: currentPlaylistImageName) {
+            info[MPMediaItemPropertyArtwork] = artwork
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// The lock-screen artwork for a playlist image, built once per image.
+    /// Now Playing info is refreshed on every play, pause, skip and seek, and
+    /// decoding and cropping the full-size photo each time was wasted work.
+    private func artwork(for imageName: String?) -> MPMediaItemArtwork? {
+        guard let imageName else { return nil }
+        if let cachedArtwork, cachedArtwork.imageName == imageName {
+            return cachedArtwork.artwork
+        }
+        guard let image = UIImage(named: imageName) else { return nil }
+        let squareImage = image.croppedToSquare()
+        let artwork = MPMediaItemArtwork(boundsSize: squareImage.size) { _ in squareImage }
+        cachedArtwork = (imageName, artwork)
+        return artwork
     }
 }
 
