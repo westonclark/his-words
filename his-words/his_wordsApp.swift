@@ -23,14 +23,14 @@ struct his_wordsApp: App {
                 .environmentObject(downloads)
                 .environmentObject(storeKit)
                 .onAppear {
-                    audio.localURLProvider = { [weak downloads] track in
-                        downloads?.localURL(for: track)
+                    audio.localURLProvider = { [downloads] track in
+                        downloads.localURL(for: track)
                     }
-                    audio.isPlaybackAllowed = { [weak trial] in
-                        trial?.isSubscribed ?? false
+                    audio.isPlaybackAllowed = { [trial] in
+                        trial.isSubscribed
                     }
-                    audio.onPlaybackBlocked = { [weak appState] in
-                        appState?.showPaywall = true
+                    audio.onPlaybackBlocked = { [appState] in
+                        appState.showPaywall = true
                     }
                     trial.observeSubscriptionStatus(from: storeKit)
                 }
