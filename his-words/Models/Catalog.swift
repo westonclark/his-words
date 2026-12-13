@@ -85,7 +85,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let featured: Topic = .biblicalAffirmations
+    static let featured: Topic = .paulsPrayers
 }
 
 // MARK: – Ambience
