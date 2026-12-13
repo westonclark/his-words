@@ -12,14 +12,17 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     case biblicalAffirmations = "biblical-affirmations"
     case childOfAKing         = "child-of-a-king"
     case healingFrequencies   = "healing-frequencies"
-    case paulsPrayers = "pauls-prayers"
+    case paulsPrayers         = "pauls-prayers"
+    case proverbs             = "proverbs"
+    case confidence           = "confidence"
 
     var id: String { rawValue }
 
     /// The series a collection belongs to, shown ahead of its name.
     var series: String? {
         switch self {
-        case .biblicalAffirmations, .childOfAKing, .paulsPrayers: return "Biblical Affirmations"
+        case .biblicalAffirmations, .childOfAKing, .paulsPrayers, .confidence: return "Biblical Affirmations"
+        case .proverbs:           return "Proverbs"
         case .healingFrequencies: return nil
         }
     }
@@ -31,6 +34,8 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         case .healingFrequencies:   return "Nature Sounds & Calming Frequencies"
         case .childOfAKing:         return "As a Child of a King"
         case .paulsPrayers:         return "Paul's Prayers"
+        case .proverbs:             return "Wisdom & Prosperity"
+        case .confidence:           return "Confidence"
         }
     }
 
@@ -39,14 +44,15 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         case .biblicalAffirmations: return "Scripture-rooted identity, spoken over you"
         case .healingFrequencies:   return "Solfeggio tones for rest and restoration"
         case .childOfAKing:         return "Fifty declarations of who you are in Him"
-        case .paulsPrayers:         return "Coming soon"
+        case .paulsPrayers:         return "The apostle's prayers, prayed over you"
+        case .proverbs, .confidence: return "Coming soon"
         }
     }
 
     var isAvailable: Bool {
         switch self {
-        case .biblicalAffirmations, .healingFrequencies, .childOfAKing: return true
-        case .paulsPrayers: return false
+        case .biblicalAffirmations, .healingFrequencies, .childOfAKing, .paulsPrayers: return true
+        case .proverbs, .confidence: return false
         }
     }
 
@@ -55,7 +61,8 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         case .biblicalAffirmations: return "topic-biblical-affirmations"
         case .healingFrequencies:   return Ambience.oceanWaves.imageName
         case .childOfAKing:         return "topic-child-of-a-king"
-        case .paulsPrayers:         return nil
+        case .paulsPrayers:         return Ambience.summerNight.imageName
+        case .proverbs, .confidence: return nil
         }
     }
 
@@ -65,11 +72,18 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         case .healingFrequencies:   return "waveform"
         case .childOfAKing:         return "crown.fill"
         case .paulsPrayers:         return "hands.sparkles.fill"
+        case .proverbs:             return "scroll.fill"
+        case .confidence:           return "shield.fill"
         }
     }
 
     /// Whether the voice / person toggles apply to this topic's audio.
-    var hasVoiceOptions: Bool { self == .biblicalAffirmations || self == .childOfAKing }
+    var hasVoiceOptions: Bool {
+        switch self {
+        case .biblicalAffirmations, .childOfAKing, .paulsPrayers: return true
+        case .healingFrequencies, .proverbs, .confidence: return false
+        }
+    }
 
     static let featured: Topic = .biblicalAffirmations
 }
@@ -201,6 +215,8 @@ enum Catalog {
         case .childOfAKing:
             return childOfAKingTracks(context)
         case .paulsPrayers:
+            return tracks(for: context, topicFolder: "pauls-prayers", recordings: paulsPrayersRecordings)
+        case .proverbs, .confidence:
             return []
         }
     }
@@ -1021,6 +1037,25 @@ private let secondPersonTracks: [AffirmationTrack] = [
     ),
 ]
 
+
+// MARK: – Paul's Prayers
+
+/// Both voices and both person-forms share one sequence; only the folder differs.
+private let paulsPrayersRecordings: [VoiceRecording] = [
+    .init(file: "01-joy-and-peace-romans-15-13", title: "Joy & Peace", verse: "Romans 15:13"),
+    .init(file: "02-acknowledging-every-good-thing-in-me-in-christ-philemon-1-4_7", title: "Acknowledging Every Good Thing in Me in Christ", verse: "Philemon 1:4-7"),
+    .init(file: "03-valuable-and-powerful-ephesians-1-15_23", title: "Valuable and Powerful", verse: "Ephesians 1:15-23"),
+    .init(file: "04-strong-and-deeply-rooted-in-his-love-ephesians-3-14_21", title: "Strong & Deeply Rooted in His Love", verse: "Ephesians 3:14-21"),
+    .init(file: "05-loving-discerning-and-fruitful-philippians-1-9_11", title: "Loving, Discerning, and Fruitful", verse: "Philippians 1:9-11"),
+    .init(file: "06-knowledge-of-gods-will-colossians-1-9_12", title: "Knowledge of God’s Will", verse: "Colossians 1:9-12"),
+    .init(file: "07-sanctified-and-favored-by-christ-1-thessalonians-5-23_24-28", title: "Sanctified and Favored by Christ", verse: "1 Thessalonians 5:23-24, 28"),
+    .init(file: "08-generosity-and-increase-2-corinthians-9-6_15", title: "Generosity and Increase", verse: "2 Corinthians 9:6-15"),
+    .init(file: "09-his-goodness-fulfilled-2-thessalonians-1-11_12", title: "His Goodness Fulfilled", verse: "2 Thessalonians 1:11-12"),
+    .init(file: "10-comforted-and-firmly-anchored-2-thessalonians-2-16_17", title: "Comforted and Firmly Anchored", verse: "2 Thessalonians 2:16-17"),
+    .init(file: "11-guarded-and-established-2-thessalonians-3-1_3", title: "Guarded & Established", verse: "2 Thessalonians 3:1-3"),
+    .init(file: "12-pray-with-confidence-1-timothy-2-1_6", title: "Pray with Confidence", verse: "1 Timothy 2:1-6"),
+    .init(file: "13-the-lord-of-peace-2-thessalonians-3-16", title: "The Lord of Peace", verse: "2 Thessalonians 3:16"),
+]
 
 // MARK: – As a Child of a King
 
