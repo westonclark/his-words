@@ -4,8 +4,9 @@ import SwiftUI
 /// perspective are chosen in the player and remembered, so nothing needs
 /// choosing here.
 ///
-/// Calming frequencies are single loops with no track list: their page lists
-/// the nature sounds and piano albums, each playing straight away.
+/// Nature sounds are single loops with no track list: their page lists the
+/// sounds, each playing straight away. A piano album lists its tracks, playing
+/// over the album's art.
 struct CollectionView: View {
     let topic: Topic
 
@@ -40,9 +41,10 @@ struct CollectionView: View {
 
                     if topic.hasVoiceOptions {
                         trackList
+                    } else if let album = topic.album {
+                        albumTrackList(album)
                     } else {
                         ambienceList
-                        albumList
                     }
                 }
                 .padding(.bottom, audio.currentTrack != nil ? 110 : 40)
@@ -189,20 +191,6 @@ struct CollectionView: View {
         }
     }
 
-    private var albumList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            sectionLabel("PIANO ALBUMS")
-
-            ForEach(HealingAlbum.all) { album in
-                Button {
-                    startPlayback(album)
-                } label: {
-                    AlbumRow(album: album)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
 
     private func sectionLabel(_ text: String) -> some View {
         Text(text)
@@ -238,6 +226,26 @@ struct CollectionView: View {
         }
     }
 
+    private func albumTrackList(_ album: HealingAlbum) -> some View {
+        let tracks = Catalog.tracks(for: album)
+        return LazyVStack(spacing: 0) {
+            ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
+                let isCurrent = audio.currentTrack?.id == track.id
+                Button {
+                    startPlayback(album, at: index)
+                } label: {
+                    TrackRow(
+                        number: index + 1,
+                        track: track,
+                        isCurrent: isCurrent,
+                        isPlaying: isCurrent && audio.isPlaying
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     // MARK: – Playback
 
     private func startPlayback(_ context: PlaybackContext, at index: Int = 0) {
@@ -253,12 +261,12 @@ struct CollectionView: View {
         startPlayback(PlaybackContext(topic: topic, ambience: ambience))
     }
 
-    private func startPlayback(_ album: HealingAlbum) {
+    private func startPlayback(_ album: HealingAlbum, at index: Int) {
         guard trial.isSubscribed else {
             appState.showPaywall = true
             return
         }
-        audio.start(album: album)
+        audio.start(album: album, startingAt: index)
         showPlayer = true
     }
 }
@@ -283,39 +291,6 @@ private struct AmbienceRow: View {
                 Text(ambience.soundDescription)
                     .font(.system(size: 13, design: .rounded))
                     .foregroundColor(.creamWhite.opacity(0.65))
-            }
-
-            Spacer(minLength: 8)
-
-            Image(systemName: "play.circle.fill")
-                .font(.system(size: 24))
-                .foregroundColor(.mutedGold.opacity(0.85))
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
-    }
-}
-
-private struct AlbumRow: View {
-    let album: HealingAlbum
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(album.imageName)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(album.title)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .foregroundColor(.creamWhite)
-                Text("\(album.recordings.count == 1 ? "1 track" : "\(album.recordings.count) tracks") · \(album.subtitle)")
-                    .font(.system(size: 13, design: .rounded))
-                    .foregroundColor(.creamWhite.opacity(0.65))
-                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)

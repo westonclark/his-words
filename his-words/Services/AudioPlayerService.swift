@@ -101,9 +101,9 @@ final class AudioPlayerService: ObservableObject {
 
     /// Plays a standalone album. Clears the topic context so the voice and
     /// person toggles don't apply to it.
-    func start(album: HealingAlbum) {
+    func start(album: HealingAlbum, startingAt index: Int = 0) {
         context = nil
-        play(playlist: Catalog.tracks(for: album), imageName: album.imageName)
+        play(playlist: Catalog.tracks(for: album), startingAt: index, imageName: album.imageName)
     }
 
     /// Swaps the background sound, restarting the current track over it. The

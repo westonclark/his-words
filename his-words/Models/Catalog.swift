@@ -11,19 +11,26 @@ private let audioBase = "audio"
 enum Topic: String, CaseIterable, Identifiable, Hashable {
     case biblicalAffirmations = "biblical-affirmations"
     case childOfAKing         = "child-of-a-king"
-    case healingFrequencies   = "healing-frequencies"
     case paulsPrayers         = "pauls-prayers"
+    case healingFrequencies   = "healing-frequencies"
+    case pianoNature432Vol1   = "nature-and-432hz-piano-vol-1"
+    case pianoNature432Vol2   = "nature-and-432hz-piano-vol-2"
+    case pianoOcean444        = "ocean-and-444hz-piano"
     case proverbs             = "proverbs"
     case confidence           = "confidence"
 
     var id: String { rawValue }
+
+    /// The piano album a collection plays, for the collections that are one.
+    var album: HealingAlbum? { HealingAlbum.all.first { $0.folder == rawValue } }
 
     /// The series a collection belongs to, shown ahead of its name.
     var series: String? {
         switch self {
         case .biblicalAffirmations, .childOfAKing, .paulsPrayers, .confidence: return "Biblical Affirmations"
         case .proverbs:             return "Proverbs"
-        case .healingFrequencies:   return "Calming Frequencies"
+        case .healingFrequencies, .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return nil
         }
     }
 
@@ -31,7 +38,9 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var name: String {
         switch self {
         case .biblicalAffirmations: return "Identity in Christ"
-        case .healingFrequencies:   return "Nature Sounds"
+        case .healingFrequencies:   return "Nature & Calming Frequencies"
+        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return album?.title ?? ""
         case .childOfAKing:         return "As a Child of a King"
         case .paulsPrayers:         return "Paul's Prayers"
         case .proverbs:             return "Wisdom & Prosperity"
@@ -43,6 +52,8 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations: return "Scripture-rooted identity, spoken over you"
         case .healingFrequencies:   return "Solfeggio tones for rest and restoration"
+        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return album?.subtitle ?? ""
         case .childOfAKing:         return "Fifty declarations of who you are in Him"
         case .paulsPrayers:         return "The apostle's prayers, prayed over you"
         case .proverbs, .confidence: return "Coming soon"
@@ -51,7 +62,9 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
 
     var isAvailable: Bool {
         switch self {
-        case .biblicalAffirmations, .healingFrequencies, .childOfAKing, .paulsPrayers: return true
+        case .biblicalAffirmations, .healingFrequencies, .childOfAKing, .paulsPrayers,
+             .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return true
         case .proverbs, .confidence: return false
         }
     }
@@ -60,6 +73,8 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations: return "topic-biblical-affirmations"
         case .healingFrequencies:   return Ambience.oceanWaves.imageName
+        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return album?.imageName
         case .childOfAKing:         return "topic-child-of-a-king"
         case .paulsPrayers:         return Ambience.summerNight.imageName
         case .proverbs, .confidence: return nil
@@ -70,6 +85,8 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations: return "text.bubble.fill"
         case .healingFrequencies:   return "waveform"
+        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return "pianokeys"
         case .childOfAKing:         return "crown.fill"
         case .paulsPrayers:         return "hands.sparkles.fill"
         case .proverbs:             return "scroll.fill"
@@ -81,7 +98,9 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var hasVoiceOptions: Bool {
         switch self {
         case .biblicalAffirmations, .childOfAKing, .paulsPrayers: return true
-        case .healingFrequencies, .proverbs, .confidence: return false
+        case .healingFrequencies, .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2,
+             .proverbs, .confidence:
+            return false
         }
     }
 
@@ -242,6 +261,8 @@ enum Catalog {
             return childOfAKingTracks(context)
         case .paulsPrayers:
             return tracks(for: context, topicFolder: "pauls-prayers", recordings: paulsPrayersRecordings)
+        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return context.topic.album.map { tracks(for: $0) } ?? []
         case .proverbs, .confidence:
             return []
         }
@@ -1158,7 +1179,7 @@ struct HealingAlbum: Identifiable, Hashable {
     static let all: [HealingAlbum] = [
         .init(
             folder: "ocean-and-444hz-piano",
-            title: "Ocean & 444Hz Piano",
+            title: "Nature & 444Hz Piano, Vol. 3",
             subtitle: "Ocean waves with 444Hz piano",
             imageName: "healing-album-ocean-444hz",
             category: .ocean,
