@@ -13,7 +13,7 @@ final class AudioPlayerService: ObservableObject {
     @Published var currentTrack: Track?
     @Published var currentPlaylist: [Track] = []
     @Published var currentIndex: Int = 0
-    @Published var isLooping: Bool = true
+    @Published private(set) var repeatMode: RepeatMode = PlaybackPreferences.repeatMode
     @Published var sessionSeconds: TimeInterval = 0
     @Published var currentPlaylistImageName: String? = nil
     @Published var currentPlaylistTotalCount: Int = 0
@@ -176,9 +176,14 @@ final class AudioPlayerService: ObservableObject {
         updateNowPlayingInfo()
     }
 
-    func toggleLoop() {
-        isLooping.toggle()
+    /// Cycles off → whole playlist → current track, and remembers the choice.
+    func cycleRepeatMode() {
+        repeatMode = repeatMode.next
+        PlaybackPreferences.repeatMode = repeatMode
+        if let currentTrack { configureLooping(for: currentTrack) }
     }
+
+    private var repeatsPlaylist: Bool { repeatMode != .off }
 
     /// Skipping forward is the one jump the queue already holds buffered, so it
     /// advances rather than rebuilding.
@@ -189,7 +194,7 @@ final class AudioPlayerService: ObservableObject {
             // Sync now rather than waiting on the KVO hop, so a quick second
             // skip sees the new index and finds the following track queued.
             currentItemChanged()
-        } else if isLooping {
+        } else if repeatsPlaylist {
             rebuildQueue(startingAt: 0)
         } else {
             pause()
@@ -200,7 +205,7 @@ final class AudioPlayerService: ObservableObject {
         guard !currentPlaylist.isEmpty, canResumePlayback() else { return }
         if currentIndex - 1 >= 0 {
             rebuildQueue(startingAt: currentIndex - 1)
-        } else if isLooping {
+        } else if repeatsPlaylist {
             rebuildQueue(startingAt: currentPlaylist.count - 1)
         }
     }
@@ -321,10 +326,18 @@ final class AudioPlayerService: ObservableObject {
         playbackDuration = 0
     }
 
-    /// An endless-loop track rewinds in place at the end rather than letting the
-    /// queue drain, which would re-fetch the file and put a gap in the loop.
+    /// A track that should replay — an endless loop, or any track under repeat
+    /// one — rewinds in place at the end rather than letting the queue advance,
+    /// which would re-fetch the file and put a gap in the loop. Skipping still
+    /// moves on, since `advanceToNextItem` ignores `actionAtItemEnd`.
     private func configureLooping(for track: Track) {
-        guard track.isLoop, currentPlaylist.count == 1 else { return }
+        if let loopObserver {
+            NotificationCenter.default.removeObserver(loopObserver)
+            self.loopObserver = nil
+        }
+        player.actionAtItemEnd = .advance
+        let isEndlessLoop = track.isLoop && currentPlaylist.count == 1
+        guard isEndlessLoop || repeatMode == .one else { return }
         player.actionAtItemEnd = .none
         loopObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime,
@@ -353,7 +366,7 @@ final class AudioPlayerService: ObservableObject {
         guard let item = player.currentItem else {
             // Queue drained: loop back to the top, or hold at the end of the
             // last track rather than clearing it (which would blank the player).
-            if isLooping, !currentPlaylist.isEmpty {
+            if repeatsPlaylist, !currentPlaylist.isEmpty {
                 rebuildQueue(startingAt: 0)
             } else {
                 pause()

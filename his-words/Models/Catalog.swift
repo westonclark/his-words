@@ -170,6 +170,23 @@ struct PlaybackContext: Hashable {
     var imageName: String { ambience.imageName }
 }
 
+// MARK: – Repeat
+
+/// What happens when a track ends: play on and stop after the last track,
+/// loop the whole playlist, or replay the current track.
+enum RepeatMode: String {
+    case off, all, one
+
+    /// The order the player's repeat button cycles through, as in Music.
+    var next: RepeatMode {
+        switch self {
+        case .off: return .all
+        case .all: return .one
+        case .one: return .off
+        }
+    }
+}
+
 // MARK: – Remembered toggle state
 
 /// The last ambience / voice / person the listener chose, persisted across launches.
@@ -177,6 +194,15 @@ enum PlaybackPreferences {
     private static let ambienceKey = "playback_ambience"
     private static let voiceKey    = "playback_voice"
     private static let personKey   = "playback_person"
+    private static let repeatKey   = "playback_repeat"
+
+    static var repeatMode: RepeatMode {
+        get {
+            UserDefaults.standard.string(forKey: repeatKey)
+                .flatMap(RepeatMode.init(rawValue:)) ?? .all
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: repeatKey) }
+    }
 
     static var ambience: Ambience {
         get {

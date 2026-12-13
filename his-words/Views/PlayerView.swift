@@ -383,19 +383,31 @@ struct PlayerView: View {
             Spacer()
 
             Button {
-                audio.toggleLoop()
+                audio.cycleRepeatMode()
             } label: {
-                Image(systemName: "repeat")
+                Image(systemName: audio.repeatMode == .one ? "repeat.1" : "repeat")
                     .font(.system(size: 22))
-                    .foregroundColor(audio.isLooping ? .mutedGold : .creamWhite.opacity(0.45))
+                    .foregroundColor(audio.repeatMode == .off ? .creamWhite.opacity(0.45) : .mutedGold)
                     .frame(width: 44, height: 44)
             }
+            .accessibilityLabel(repeatLabel)
+            // An endless loop already repeats forever, so the choice doesn't apply.
+            .opacity(audio.currentTrack?.isLoop == true ? 0 : 1)
+            .disabled(audio.currentTrack?.isLoop == true)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
     }
 
     private var hasMultipleTracks: Bool { audio.currentPlaylist.count > 1 }
+
+    private var repeatLabel: String {
+        switch audio.repeatMode {
+        case .off: return "Repeat off"
+        case .all: return "Repeat all"
+        case .one: return "Repeat one"
+        }
+    }
 
     private func formatTime(_ seconds: TimeInterval) -> String {
         let mins = Int(seconds) / 60
