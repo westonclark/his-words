@@ -30,7 +30,7 @@ final class AudioPlayerService: ObservableObject {
     var localURLProvider: ((Track) -> URL?)?
 
     /// Consulted before resuming or advancing playback. Track *selection* is
-    /// already gated where it happens (e.g. `TrackListView` checks the
+    /// already gated where it happens (e.g. `CollectionView` checks the
     /// trial before calling `start`/`play`), but once a track is loaded, the
     /// mini player, the player's own transport controls, and lock-screen
     /// commands can all resume or skip it without going through that gate —
@@ -53,6 +53,8 @@ final class AudioPlayerService: ObservableObject {
     private var indexByItem: [ObjectIdentifier: Int] = [:]
 
     private var cachedArtwork: (imageName: String, artwork: MPMediaItemArtwork)?
+    /// The image whose artwork is being built in the background, if any.
+    private var pendingArtworkName: String?
 
     /// The playlist index the queue will be extended with next.
     private var nextIndexToEnqueue = 0
@@ -102,6 +104,17 @@ final class AudioPlayerService: ObservableObject {
     func start(album: HealingAlbum) {
         context = nil
         play(playlist: Catalog.tracks(for: album), imageName: album.imageName)
+    }
+
+    /// Swaps the background sound, restarting the current track over it. The
+    /// ambience versions of a track differ in length, so the position can't
+    /// carry over.
+    func setAmbience(_ ambience: Ambience) {
+        guard var context, context.ambience != ambience else { return }
+        context.ambience = ambience
+        self.context = context
+        PlaybackPreferences.ambience = ambience
+        loadContextPlaylist(startingAt: currentIndex)
     }
 
     /// Swaps the narrator, restarting the current track in the new voice.
@@ -427,18 +440,28 @@ final class AudioPlayerService: ObservableObject {
     }
 
     /// The lock-screen artwork for a playlist image, built once per image.
-    /// Now Playing info is refreshed on every play, pause, skip and seek, and
-    /// decoding and cropping the full-size photo each time was wasted work.
+    /// Now Playing info is refreshed on every play, pause, skip and seek, so it
+    /// is cached; and decoding and cropping the full-size photo takes long
+    /// enough to stall the UI, so a new one is built off the main thread and
+    /// the Now Playing info refreshed once it's ready.
     private func artwork(for imageName: String?) -> MPMediaItemArtwork? {
         guard let imageName else { return nil }
         if let cachedArtwork, cachedArtwork.imageName == imageName {
             return cachedArtwork.artwork
         }
-        guard let image = UIImage(named: imageName) else { return nil }
-        let squareImage = image.croppedToSquare()
-        let artwork = MPMediaItemArtwork(boundsSize: squareImage.size) { _ in squareImage }
-        cachedArtwork = (imageName, artwork)
-        return artwork
+        guard pendingArtworkName != imageName else { return nil }
+        pendingArtworkName = imageName
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let squareImage = UIImage(named: imageName)?.croppedToSquare() else { return }
+            DispatchQueue.main.async {
+                guard let self, self.pendingArtworkName == imageName else { return }
+                self.pendingArtworkName = nil
+                let artwork = MPMediaItemArtwork(boundsSize: squareImage.size) { _ in squareImage }
+                self.cachedArtwork = (imageName, artwork)
+                self.updateNowPlayingInfo()
+            }
+        }
+        return nil
     }
 }
 

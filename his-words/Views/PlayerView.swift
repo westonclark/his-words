@@ -4,6 +4,12 @@ struct PlayerView: View {
     @EnvironmentObject var audio: AudioPlayerService
     @Environment(\.dismiss) private var dismiss
     @State private var dragOffset: CGFloat = 0
+    @State private var showOptions = false
+    /// The scene photo, and the one it's replacing. On a change the new photo
+    /// fades in over the old, which stays put underneath until covered.
+    @State private var backgroundImageName: String?
+    @State private var previousBackgroundImageName: String?
+    @State private var backgroundFade: Double = 1
 
     private let dismissThreshold: CGFloat = 140
 
@@ -11,28 +17,28 @@ struct PlayerView: View {
         ZStack {
             Color.warmBlack.ignoresSafeArea()
 
-            if let imageName = audio.currentPlaylistImageName {
-                Image(imageName)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(minWidth: 0, maxWidth: .infinity)
-                    .scaleEffect(imageZoom(for: imageName), anchor: .top)
-                    .clipped() // Cuts off the horizontal overflow
-                    .ignoresSafeArea()
-                    .overlay {
-                        LinearGradient(
-                            stops: [
-                                .init(color: .black.opacity(0.15), location: 0),
-                                .init(color: .black.opacity(0.5),  location: 0.5),
-                                .init(color: .black.opacity(0.88), location: 1.0),
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .ignoresSafeArea()
-                    }
+            if let imageName = backgroundImageName {
+                if let previous = previousBackgroundImageName {
+                    backgroundPhoto(previous)
+                }
+                backgroundPhoto(imageName)
+                    .opacity(backgroundFade)
             } else {
                 backgroundGradient
+            }
+
+            // Over the photo, not part of it, so it stays put through a crossfade.
+            if backgroundImageName != nil {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.15), location: 0),
+                        .init(color: .black.opacity(0.5),  location: 0.5),
+                        .init(color: .black.opacity(0.88), location: 1.0),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
             }
 
             VStack(spacing: 0) {
@@ -51,7 +57,8 @@ struct PlayerView: View {
                 .gesture(dismissDrag)
 
                 if let context = audio.context, context.topic.hasVoiceOptions {
-                    voiceOptions(context: context)
+                    playbackOptions(context: context)
+                    optionsToggle
                 }
 
                 progressBar
@@ -64,6 +71,26 @@ struct PlayerView: View {
         }
         .offset(y: dragOffset)
         .animation(.interactiveSpring(), value: dragOffset)
+        .onAppear { backgroundImageName = audio.currentPlaylistImageName }
+        .onChange(of: audio.currentPlaylistImageName) { old, new in
+            previousBackgroundImageName = old
+            backgroundImageName = new
+            backgroundFade = 0
+            // Next pass, so the swap above lands first and only the fade animates.
+            DispatchQueue.main.async {
+                withAnimation(.easeInOut(duration: 0.5)) { backgroundFade = 1 }
+            }
+        }
+    }
+
+    private func backgroundPhoto(_ imageName: String) -> some View {
+        Image(imageName)
+            .resizable()
+            .aspectRatio(contentMode: .fill)
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .scaleEffect(imageZoom(for: imageName), anchor: .top)
+            .clipped() // Cuts off the horizontal overflow
+            .ignoresSafeArea()
     }
 
     /// The nature album covers have title text baked into the bottom quarter.
@@ -110,6 +137,97 @@ struct PlayerView: View {
         .padding(.vertical, 4)
     }
 
+    // MARK: – Playback options
+
+    /// Shows and hides the narrator, perspective and background choices just
+    /// above it. Sits right above the progress bar either way.
+    private var optionsToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.25)) { showOptions.toggle() }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(showOptions ? .mutedGold : .creamWhite.opacity(0.8))
+                .frame(width: 44, height: 32)
+                .contentShape(Rectangle())
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.bottom, 4)
+        .accessibilityLabel(showOptions ? "Hide options" : "Narrator, perspective and background")
+    }
+
+    /// Narrator and perspective toggles, then the backgrounds. Their space is
+    /// kept while hidden so showing them is a fade, not a reshuffle. Each
+    /// change restarts the current track.
+    private func playbackOptions(context: PlaybackContext) -> some View {
+        VStack(spacing: 20) {
+            // Three equal spacers so the outer margins match the gap between the two.
+            HStack(spacing: 0) {
+                Spacer(minLength: 12)
+
+                SegmentedToggle(
+                    options: VoiceOption.allCases,
+                    selection: context.voice,
+                    label: \.label
+                ) { audio.setVoice($0) }
+
+                Spacer(minLength: 12)
+
+                SegmentedToggle(
+                    options: PersonOption.allCases,
+                    selection: context.person,
+                    label: \.label
+                ) { audio.setPerson($0) }
+
+                Spacer(minLength: 12)
+            }
+            .padding(.horizontal, -24)  // cancel the parent inset so margins measure from the screen edge
+
+            ambiencePicker(selection: context.ambience)
+        }
+        .padding(.bottom, 4)
+        .opacity(showOptions ? 1 : 0)
+        .allowsHitTesting(showOptions)
+        .accessibilityHidden(!showOptions)
+    }
+
+    /// The scenes as round photos; the chosen one ringed in gold with its name
+    /// beneath.
+    private func ambiencePicker(selection: Ambience) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 20) {
+                ForEach(Ambience.allCases) { ambience in
+                    let isSelected = ambience == selection
+                    Button {
+                        audio.setAmbience(ambience)
+                    } label: {
+                        Image(ambience.imageName)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 44, height: 44)
+                            .clipShape(Circle())
+                            .opacity(isSelected ? 1 : 0.6)
+                            .padding(3)
+                            .overlay(
+                                Circle().stroke(isSelected ? Color.mutedGold : Color.creamWhite.opacity(0.2), lineWidth: isSelected ? 2 : 1)
+                            )
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(ambience.displayName)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+
+            Text(selection.displayName)
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundColor(.creamWhite.opacity(0.7))
+                .contentTransition(.opacity)
+                .accessibilityHidden(true)
+        }
+        .animation(.snappy(duration: 0.25), value: selection)
+    }
+
     private var dismissDrag: some Gesture {
         DragGesture()
             .onChanged { value in
@@ -146,34 +264,6 @@ struct PlayerView: View {
         }
         .multilineTextAlignment(.center)
         .padding(.bottom, 8)
-    }
-
-    /// Narrator and 1st/2nd-person toggles. Changing the voice restarts the
-    /// current track; changing person restarts the set, since the two
-    /// recordings don't line up track for track.
-    private func voiceOptions(context: PlaybackContext) -> some View {
-        // Three equal spacers so the outer margins match the gap between the two.
-        HStack(spacing: 0) {
-            Spacer(minLength: 12)
-
-            SegmentedToggle(
-                options: VoiceOption.allCases,
-                selection: context.voice,
-                label: \.label
-            ) { audio.setVoice($0) }
-
-            Spacer(minLength: 12)
-
-            SegmentedToggle(
-                options: PersonOption.allCases,
-                selection: context.person,
-                label: \.label
-            ) { audio.setPerson($0) }
-
-            Spacer(minLength: 12)
-        }
-        .padding(.horizontal, -24)  // cancel the parent inset so margins measure from the screen edge
-        .padding(.bottom, 28)
     }
 
     @ViewBuilder

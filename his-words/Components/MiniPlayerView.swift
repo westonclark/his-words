@@ -28,15 +28,14 @@ struct MiniPlayerView: View {
                                 .foregroundColor(.creamWhite.opacity(0.85))
                                 .font(.system(size: 16))
                         }
-                        if audio.isPlaying {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(.black.opacity(0.28))
-                                .frame(width: 44, height: 44)
-                            Image(systemName: "waveform")
-                                .foregroundColor(.creamWhite.opacity(0.9))
-                                .font(.system(size: 16))
-                                .symbolEffect(.variableColor.iterative, isActive: true)
-                        }
+                        // Now-playing mark: moving while it plays, still when paused.
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(.black.opacity(0.4))
+                            .frame(width: 44, height: 44)
+                        Image(systemName: "waveform")
+                            .foregroundColor(.creamWhite.opacity(0.9))
+                            .font(.system(size: 16, weight: .medium))
+                            .symbolEffect(.variableColor.iterative, isActive: audio.isPlaying)
                     }
 
                     VStack(alignment: .leading, spacing: 2) {

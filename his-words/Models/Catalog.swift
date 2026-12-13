@@ -16,9 +16,18 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    var title: String {
+    /// The series a collection belongs to, shown ahead of its name.
+    var series: String? {
         switch self {
-        case .biblicalAffirmations: return "Biblical Affirmations"
+        case .biblicalAffirmations, .childOfAKing, .paulsPrayers: return "Biblical Affirmations"
+        case .healingFrequencies: return nil
+        }
+    }
+
+    /// The collection's own name, without its series.
+    var name: String {
+        switch self {
+        case .biblicalAffirmations: return "Identity in Christ"
         case .healingFrequencies:   return "Nature Sounds & Calming Frequencies"
         case .childOfAKing:         return "As a Child of a King"
         case .paulsPrayers:         return "Paul's Prayers"
@@ -130,11 +139,11 @@ struct PlaybackContext: Hashable {
     var voice: VoiceOption
     var person: PersonOption
 
-    /// New playback picks up wherever the listener left the toggles, so the
-    /// choice carries across topics, ambiences, and app launches.
+    /// New playback picks up wherever the listener left the player's choices,
+    /// so they carry across topics and app launches.
     init(
         topic: Topic,
-        ambience: Ambience,
+        ambience: Ambience = PlaybackPreferences.ambience,
         voice: VoiceOption = PlaybackPreferences.voice,
         person: PersonOption = PlaybackPreferences.person
     ) {
@@ -149,10 +158,19 @@ struct PlaybackContext: Hashable {
 
 // MARK: – Remembered toggle state
 
-/// The last voice / person the listener chose, persisted across launches.
+/// The last ambience / voice / person the listener chose, persisted across launches.
 enum PlaybackPreferences {
-    private static let voiceKey  = "playback_voice"
-    private static let personKey = "playback_person"
+    private static let ambienceKey = "playback_ambience"
+    private static let voiceKey    = "playback_voice"
+    private static let personKey   = "playback_person"
+
+    static var ambience: Ambience {
+        get {
+            UserDefaults.standard.string(forKey: ambienceKey)
+                .flatMap(Ambience.init(rawValue:)) ?? .oceanWaves
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: ambienceKey) }
+    }
 
     static var voice: VoiceOption {
         get {

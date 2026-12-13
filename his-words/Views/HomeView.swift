@@ -30,10 +30,7 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(for: Topic.self) { topic in
-                AmbienceSelectionView(topic: topic)
-            }
-            .navigationDestination(for: TrackListRoute.self) { route in
-                TrackListView(topic: route.topic, ambience: route.ambience)
+                CollectionView(topic: topic)
             }
         }
         // Sits outside the stack so it stays put across pushes.
@@ -194,9 +191,17 @@ private struct FeaturedTopicCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(topic.title)
-                    .font(.system(size: 24, weight: .semibold, design: .serif))
-                    .foregroundColor(.creamWhite)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(topic.name)
+                        .font(.system(size: 24, weight: .semibold, design: .serif))
+                        .foregroundColor(.creamWhite)
+                    if let series = topic.series {
+                        Text(series)
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundColor(.creamWhite.opacity(0.75))
+                    }
+                }
+                .padding(.bottom, 4)
                 Text(topic.subtitle)
                     .font(.system(size: 14, design: .rounded))
                     .foregroundColor(.creamWhite.opacity(0.75))
@@ -246,11 +251,21 @@ private struct TopicCard: View {
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                Text(topic.title)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundColor(.creamWhite)
-                    .lineLimit(2)
-                    .padding(14)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(topic.name)
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundColor(.creamWhite)
+                        .lineLimit(2)
+                    // Smaller than the name so the series fits on one line.
+                    if let series = topic.series {
+                        Text(series)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundColor(.creamWhite.opacity(0.75))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+                .padding(14)
             }
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .opacity(topic.isAvailable ? 1 : 0.55)
