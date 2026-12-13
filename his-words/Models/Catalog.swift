@@ -181,7 +181,7 @@ enum PlaybackPreferences {
     static var ambience: Ambience {
         get {
             UserDefaults.standard.string(forKey: ambienceKey)
-                .flatMap(Ambience.init(rawValue:)) ?? .oceanWaves
+                .flatMap(Ambience.init(rawValue:)) ?? .summerNight
         }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: ambienceKey) }
     }
