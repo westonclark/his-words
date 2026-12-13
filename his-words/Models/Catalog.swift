@@ -22,8 +22,8 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var series: String? {
         switch self {
         case .biblicalAffirmations, .childOfAKing, .paulsPrayers, .confidence: return "Biblical Affirmations"
-        case .proverbs:           return "Proverbs"
-        case .healingFrequencies: return nil
+        case .proverbs:             return "Proverbs"
+        case .healingFrequencies:   return "Calming Frequencies"
         }
     }
 
@@ -31,7 +31,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var name: String {
         switch self {
         case .biblicalAffirmations: return "Identity in Christ"
-        case .healingFrequencies:   return "Nature Sounds & Calming Frequencies"
+        case .healingFrequencies:   return "Nature Sounds"
         case .childOfAKing:         return "As a Child of a King"
         case .paulsPrayers:         return "Paul's Prayers"
         case .proverbs:             return "Wisdom & Prosperity"
@@ -113,7 +113,7 @@ enum Ambience: String, CaseIterable, Identifiable, Hashable {
         case .oceanWaves:    return "Steady waves on the shoreline"
         case .summerNight:   return "Chirping crickets and still night air"
         case .thunderstorm:  return "Distant rolling thunder"
-        case .tranquilRiver: return "Running water through a creek bed"
+        case .tranquilRiver: return "Water running through a creek bed"
         }
     }
 
