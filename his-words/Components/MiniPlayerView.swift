@@ -9,7 +9,7 @@ struct MiniPlayerView: View {
             Button(action: onTap) {
                 HStack(spacing: 14) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 8)
+                        Circle()
                             .fill(LinearGradient(
                                 colors: track.category.gradient,
                                 startPoint: .topLeading,
@@ -22,14 +22,14 @@ struct MiniPlayerView: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: 44, height: 44)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                .clipShape(Circle())
                         } else {
                             Image(systemName: track.category.icon)
                                 .foregroundColor(.creamWhite.opacity(0.85))
                                 .font(.system(size: 16))
                         }
                         // Now-playing mark: moving while it plays, still when paused.
-                        RoundedRectangle(cornerRadius: 8)
+                        Circle()
                             .fill(.black.opacity(0.4))
                             .frame(width: 44, height: 44)
                         Image(systemName: "waveform")
@@ -58,20 +58,39 @@ struct MiniPlayerView: View {
                             .frame(width: 44, height: 44)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(Color.creamWhite.opacity(0.10), lineWidth: 1)
-                )
+                .padding(.leading, 8)
+                .padding(.trailing, 10)
+                .padding(.vertical, 8)
+                .modifier(GlassCapsule())
                 .environment(\.colorScheme, .dark)
                 .padding(.horizontal, 12)
             }
             .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Liquid Glass on iOS 26 and later. Earlier versions get a frosted capsule
+/// with a light rim, so the bar keeps the same shape everywhere.
+private struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            content
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(
+                    Capsule().strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.35), .white.opacity(0.05)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 1
+                    )
+                )
+                .shadow(color: .black.opacity(0.35), radius: 16, y: 8)
         }
     }
 }
