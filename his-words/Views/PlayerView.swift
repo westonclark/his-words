@@ -160,7 +160,7 @@ struct PlayerView: View {
     /// kept while hidden so showing them is a fade, not a reshuffle. Each
     /// change restarts the current track.
     private func playbackOptions(context: PlaybackContext) -> some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 28) {
             // Three equal spacers so the outer margins match the gap between the two.
             HStack(spacing: 0) {
                 Spacer(minLength: 12)
@@ -185,7 +185,7 @@ struct PlayerView: View {
 
             ambiencePicker(selection: context.ambience)
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, 12)
         .opacity(showOptions ? 1 : 0)
         .allowsHitTesting(showOptions)
         .accessibilityHidden(!showOptions)
@@ -194,8 +194,8 @@ struct PlayerView: View {
     /// The scenes as round photos; the chosen one ringed in gold with its name
     /// beneath.
     private func ambiencePicker(selection: Ambience) -> some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 20) {
+        VStack(spacing: 12) {
+            HStack(spacing: 26) {
                 ForEach(Ambience.allCases) { ambience in
                     let isSelected = ambience == selection
                     Button {

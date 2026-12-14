@@ -112,15 +112,18 @@ struct HomeView: View {
                         Label("Subscription", systemImage: "creditcard")
                     }
                 } label: {
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 17))
-                        .foregroundColor(.creamWhite)
-                        .frame(width: 44, height: 44)
-                        .liquidGlass(in: Circle())
+                    Image(systemName: "person")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundColor(.mutedCream)
+                        .frame(width: 40, height: 40)
+                        .liquidGlass(in: Circle(), clear: true)
+                        // Tap area stays 44pt; the circle sits flush with the
+                        // cards' right edge.
+                        .frame(width: 44, height: 44, alignment: .trailing)
                         .environment(\.colorScheme, .dark)
                 }
                 .accessibilityLabel("Account")
-                .padding(.top, 2)
+                .padding(.top, -2)  // centres the circle on the "His Words" line
             }
         }
         .padding(.horizontal, 20)
