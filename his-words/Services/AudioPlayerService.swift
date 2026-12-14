@@ -79,7 +79,7 @@ final class AudioPlayerService: ObservableObject {
             mode: .default,
             options: [.allowAirPlay, .allowBluetoothHFP]
         )
-        try? AVAudioSession.sharedInstance().setActive(true)
+        activateAudioSession()
 
         player.actionAtItemEnd = .advance
         observeCurrentItem()
@@ -89,6 +89,20 @@ final class AudioPlayerService: ObservableObject {
 
     deinit {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
+    }
+
+    /// Activating the session can block while the system sets up audio, so it
+    /// never runs on the main thread. Playback doesn't wait on it: AVPlayer
+    /// activates the session itself if it starts first.
+    private func activateAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        if #available(iOS 27.0, *) {
+            session.activate(options: []) { _, _ in }
+        } else {
+            DispatchQueue.global(qos: .userInitiated).async {
+                try? session.setActive(true)
+            }
+        }
     }
 
     // MARK: – Public API
