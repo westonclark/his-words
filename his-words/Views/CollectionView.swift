@@ -18,7 +18,7 @@ struct CollectionView: View {
     @State private var showPlayer = false
 
     /// 0 with the title at rest, 1 once it has scrolled about 80pt up. Fades in
-    /// the dark band behind the Back button as the header photo leaves.
+    /// the dark band behind the Back button as the header art leaves.
     @State private var scrollProgress: CGFloat = 0
     @State private var restingHeadingY: CGFloat?
 
@@ -30,7 +30,7 @@ struct CollectionView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     heading
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(alignment: .bottom) { headerPhoto }
+                        .background(alignment: .bottom) { headerArt }
                         .onGeometryChange(for: CGFloat.self) { proxy in
                             proxy.frame(in: .scrollView).minY
                         } action: { y in
@@ -75,21 +75,15 @@ struct CollectionView: View {
 
     // MARK: – Header
 
-    /// The photo behind the title. It reaches up under the status bar and
-    /// fades to nothing just below the title, so the list sits on the plain
-    /// dark ground. Scrolls away with the title.
-    private var headerPhoto: some View {
+    /// The collection's art behind the title. It reaches up under the status
+    /// bar and fades to nothing just below the title, so the list sits on the
+    /// plain dark ground. Scrolls away with the title.
+    private var headerArt: some View {
         Color.clear
             .frame(height: 380)
+            .overlay { CollectionArt(topic: topic, large: true) }
             .overlay {
-                if let imageName = topic.imageName {
-                    Image(imageName)
-                        .resizable()
-                        .scaledToFill()
-                }
-            }
-            .overlay {
-                // Keeps the title readable over bright skies.
+                // Keeps the title readable over the brightest glow.
                 LinearGradient(
                     colors: [.black.opacity(0.15), .black.opacity(0.45)],
                     startPoint: .top,
@@ -114,7 +108,7 @@ struct CollectionView: View {
     }
 
     /// Solid behind the status bar and Back button, softening below them.
-    /// Shown once the photo has scrolled off, so rows don't run under the button.
+    /// Shown once the header art has scrolled off, so rows don't run under the button.
     private var topBand: some View {
         GeometryReader { proxy in
             let solid = proxy.safeAreaInsets.top

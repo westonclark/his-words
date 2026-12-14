@@ -61,36 +61,11 @@ struct MiniPlayerView: View {
                 .padding(.leading, 8)
                 .padding(.trailing, 10)
                 .padding(.vertical, 8)
-                .modifier(GlassCapsule())
+                .liquidGlass(in: Capsule())
                 .environment(\.colorScheme, .dark)
                 .padding(.horizontal, 12)
             }
             .buttonStyle(.plain)
-        }
-    }
-}
-
-/// Liquid Glass on iOS 26 and later. Earlier versions get a frosted capsule
-/// with a light rim, so the bar keeps the same shape everywhere.
-private struct GlassCapsule: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            content
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(
-                    Capsule().strokeBorder(
-                        LinearGradient(
-                            colors: [.white.opacity(0.35), .white.opacity(0.05)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 1
-                    )
-                )
-                .shadow(color: .black.opacity(0.35), radius: 16, y: 8)
         }
     }
 }

@@ -109,14 +109,18 @@ struct HomeView: View {
                             openURL(url)
                         }
                     } label: {
-                        Label("Manage Subscription", systemImage: "creditcard")
+                        Label("Subscription", systemImage: "creditcard")
                     }
                 } label: {
-                    Image(systemName: "person.crop.circle")
-                        .font(.system(size: 26))
-                        .foregroundColor(.mutedCream)
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 17))
+                        .foregroundColor(.creamWhite)
+                        .frame(width: 44, height: 44)
+                        .liquidGlass(in: Circle())
+                        .environment(\.colorScheme, .dark)
                 }
-                .padding(.top, 8)
+                .accessibilityLabel("Account")
+                .padding(.top, 2)
             }
         }
         .padding(.horizontal, 20)
@@ -172,23 +176,12 @@ private struct FeaturedTopicCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            if let name = topic.imageName {
-                Image(name)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: UIScreen.main.bounds.width - 40, height: 200)
-                    .contentShape(Rectangle())
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .overlay(
-                        LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                    )
-            } else {
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(Color.charcoal)
-                    .frame(height: 200)
-            }
+            CollectionArt(topic: topic, large: true)
+                .frame(height: 200)
+                .overlay(
+                    LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 20))
 
             VStack(alignment: .leading, spacing: 4) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -217,24 +210,9 @@ private struct TopicCard: View {
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                if let name = topic.imageName {
-                    Image(name)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    LinearGradient(
-                        colors: [Color.charcoal, Color.darkCharcoal],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                    Image(systemName: topic.icon)
-                        .font(.system(size: 34))
-                        .foregroundColor(.creamWhite.opacity(0.22))
-                }
-            }
+            .overlay { CollectionArt(topic: topic) }
             .overlay(
-                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [.clear, .black.opacity(0.4)], startPoint: .center, endPoint: .bottom)
             )
             .overlay(alignment: .topTrailing) {
                 if !topic.isAvailable {
