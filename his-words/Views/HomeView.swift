@@ -9,10 +9,6 @@ struct HomeView: View {
 
     @State private var showPlayer = false
 
-    private var exploreTopics: [Topic] {
-        Topic.allCases
-    }
-
     var body: some View {
         NavigationStack {
             ZStack {
@@ -24,7 +20,9 @@ struct HomeView: View {
 
                         featuredSection
 
-                        topicSection
+                        ForEach(Topic.Section.allCases, id: \.self) { section in
+                            topicSection(section)
+                        }
                     }
                     .padding(.bottom, audio.currentTrack != nil ? 100 : 32)
                 }
@@ -142,12 +140,14 @@ struct HomeView: View {
         }
     }
 
-    private var topicSection: some View {
+    /// One home screen section: its collections in a two-column grid, in
+    /// catalog order.
+    private func topicSection(_ section: Topic.Section) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionLabel("Explore")
+            sectionLabel(section.rawValue)
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach(exploreTopics) { topic in
+                ForEach(Topic.allCases.filter { $0.section == section }) { topic in
                     if topic.isAvailable {
                         NavigationLink(value: topic) {
                             TopicCard(topic: topic)

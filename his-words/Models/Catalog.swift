@@ -21,6 +21,21 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    /// Which home screen section a collection is listed under.
+    enum Section: String, CaseIterable {
+        case affirmations = "Affirmations"
+        case calmingFrequencies = "Calming Frequencies"
+    }
+
+    var section: Section {
+        switch self {
+        case .biblicalAffirmations, .childOfAKing, .paulsPrayers, .proverbs, .confidence:
+            return .affirmations
+        case .healingFrequencies, .pianoNature432Vol1, .pianoNature432Vol2, .pianoOcean444:
+            return .calmingFrequencies
+        }
+    }
+
     /// The piano album a collection plays, for the collections that are one.
     var album: HealingAlbum? { HealingAlbum.all.first { $0.folder == rawValue } }
 
