@@ -8,6 +8,7 @@ struct his_wordsApp: App {
     @StateObject private var trial     = TrialService()
     @StateObject private var downloads = DownloadService()
     @StateObject private var storeKit  = StoreKitManager()
+    @StateObject private var playlists = PlaylistStore()
 
     init() {
         Settings.shared.isAutoLogAppEventsEnabled = true
@@ -22,6 +23,7 @@ struct his_wordsApp: App {
                 .environmentObject(trial)
                 .environmentObject(downloads)
                 .environmentObject(storeKit)
+                .environmentObject(playlists)
                 .onAppear {
                     audio.localURLProvider = { [downloads] track in
                         downloads.localURL(for: track)

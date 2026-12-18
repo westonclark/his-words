@@ -10,11 +10,16 @@ struct Track: Identifiable, Codable, Hashable {
     let streamURL: String
     let isPremium: Bool
     let isLoop: Bool
+    /// Names the affirmation itself, the same for every scene, narrator and
+    /// perspective it was recorded in. Playlists save this. Nil for music and
+    /// nature sounds.
+    let affirmationID: String?
 
-    init(id: UUID, title: String, verse: String? = nil, category: Category, duration: TimeInterval, streamURL: String, isPremium: Bool, isLoop: Bool = false) {
+    init(id: UUID, title: String, verse: String? = nil, category: Category, duration: TimeInterval, streamURL: String, isPremium: Bool, isLoop: Bool = false, affirmationID: String? = nil) {
         self.id = id; self.title = title; self.verse = verse; self.category = category
         self.duration = duration; self.streamURL = streamURL
         self.isPremium = isPremium; self.isLoop = isLoop
+        self.affirmationID = affirmationID
     }
 
     enum Category: String, CaseIterable, Codable, Hashable {

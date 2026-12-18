@@ -170,7 +170,14 @@ enum PersonOption: String, CaseIterable, Identifiable, Hashable {
 // MARK: – Playback context
 
 struct PlaybackContext: Hashable {
-    var topic: Topic
+    /// Where the tracks come from: a collection, or a listener's playlist,
+    /// held as the affirmation ids it had when playback started.
+    enum Source: Hashable {
+        case topic(Topic)
+        case playlist([String])
+    }
+
+    var source: Source
     var ambience: Ambience
     var voice: VoiceOption
     var person: PersonOption
@@ -183,10 +190,27 @@ struct PlaybackContext: Hashable {
         voice: VoiceOption = PlaybackPreferences.voice,
         person: PersonOption = PlaybackPreferences.person
     ) {
-        self.topic = topic
+        self.init(source: .topic(topic), ambience: ambience, voice: voice, person: person)
+    }
+
+    init(
+        source: Source,
+        ambience: Ambience = PlaybackPreferences.ambience,
+        voice: VoiceOption = PlaybackPreferences.voice,
+        person: PersonOption = PlaybackPreferences.person
+    ) {
+        self.source = source
         self.ambience = ambience
         self.voice = voice
         self.person = person
+    }
+
+    /// Whether the scene, narrator and perspective choices apply.
+    var hasVoiceOptions: Bool {
+        switch source {
+        case .topic(let topic): return topic.hasVoiceOptions
+        case .playlist:         return true
+        }
     }
 
     var imageName: String { ambience.imageName }
@@ -255,7 +279,40 @@ enum PlaybackPreferences {
 
 enum Catalog {
     static func tracks(for context: PlaybackContext) -> [Track] {
-        switch context.topic {
+        switch context.source {
+        case .topic(let topic):   return tracks(for: topic, context)
+        case .playlist(let ids):  return playlistTracks(ids, context)
+        }
+    }
+
+    /// The saved affirmations, in playlist order. A few were never recorded in
+    /// every narrator and perspective; those play in the nearest version that
+    /// exists, keeping the narrator if possible, so a switch never drops one.
+    private static func playlistTracks(_ ids: [String], _ context: PlaybackContext) -> [Track] {
+        let otherVoice: VoiceOption = context.voice == .male ? .female : .male
+        let otherPerson: PersonOption = context.person == .firstPerson ? .secondPerson : .firstPerson
+        let versions = [
+            (context.voice, context.person), (context.voice, otherPerson),
+            (otherVoice, context.person), (otherVoice, otherPerson),
+        ]
+
+        var found: [String: Track] = [:]
+        var missing = Set(ids)
+        for (voice, person) in versions where !missing.isEmpty {
+            for topic in Topic.allCases where topic.hasVoiceOptions {
+                guard missing.contains(where: { $0.hasPrefix(topic.rawValue + "/") }) else { continue }
+                let version = PlaybackContext(topic: topic, ambience: context.ambience, voice: voice, person: person)
+                for track in tracks(for: topic, version) {
+                    guard let id = track.affirmationID, missing.remove(id) != nil else { continue }
+                    found[id] = track
+                }
+            }
+        }
+        return ids.compactMap { found[$0] }
+    }
+
+    private static func tracks(for topic: Topic, _ context: PlaybackContext) -> [Track] {
+        switch topic {
         case .biblicalAffirmations:
             return affirmationTracks(context)
         case .healingFrequencies:
@@ -265,7 +322,7 @@ enum Catalog {
         case .paulsPrayers:
             return tracks(for: context, topicFolder: "pauls-prayers", recordings: paulsPrayersRecordings)
         case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
-            return context.topic.album.map { tracks(for: $0) } ?? []
+            return topic.album.map { tracks(for: $0) } ?? []
         case .proverbs, .confidence:
             return []
         }
@@ -275,7 +332,9 @@ enum Catalog {
         tracks(
             for: context,
             topicFolder: "biblical-affirmations",
-            recordings: entries(voice: context.voice, person: context.person)
+            recordings: entries(voice: context.voice, person: context.person),
+            // Files are numbered differently per perspective; titles match.
+            affirmationKey: \.title
         )
     }
 
@@ -286,7 +345,8 @@ enum Catalog {
     private static func tracks(
         for context: PlaybackContext,
         topicFolder: String,
-        recordings: [VoiceRecording]
+        recordings: [VoiceRecording],
+        affirmationKey: KeyPath<VoiceRecording, String> = \.file
     ) -> [Track] {
         recordings.map { recording in
             let path = "\(audioBase)/\(topicFolder)/\(context.ambience.rawValue)/\(context.voice.rawValue)/\(context.person.rawValue)/\(recording.file).m4a"
@@ -297,7 +357,10 @@ enum Catalog {
                 category: context.ambience.category,
                 duration: 0,
                 streamURL: "\(cdnBase)/\(path)",
-                isPremium: false
+                isPremium: false,
+                // Saved in listeners' playlists: changing a key drops the
+                // affirmation from them.
+                affirmationID: "\(topicFolder)/\(recording[keyPath: affirmationKey])"
             )
         }
     }

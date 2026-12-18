@@ -7,10 +7,14 @@ struct HomeView: View {
     @EnvironmentObject var storeKit: StoreKitManager
     @Environment(\.openURL) private var openURL
 
+    @EnvironmentObject var playlists: PlaylistStore
+
     @State private var showPlayer = false
+    @State private var path = NavigationPath()
+    @State private var isNamingPlaylist = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 AppBackground()
 
@@ -23,12 +27,20 @@ struct HomeView: View {
                         ForEach(Topic.Section.allCases, id: \.self) { section in
                             topicSection(section)
                         }
+
+                        playlistSection
                     }
                     .padding(.bottom, audio.currentTrack != nil ? 100 : 32)
                 }
             }
             .navigationDestination(for: Topic.self) { topic in
                 CollectionView(topic: topic)
+            }
+            .navigationDestination(for: Playlist.ID.self) { id in
+                PlaylistView(id: id)
+            }
+            .newPlaylistAlert(isPresented: $isNamingPlaylist) { name in
+                path.append(playlists.create(named: name).id)
             }
         }
         // Sits outside the stack so it stays put across pushes.
@@ -137,6 +149,32 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20)
+        }
+    }
+
+    /// The listener's own playlists, with a card to start another. Just a slim
+    /// row until there is one.
+    private var playlistSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionLabel("My Playlists")
+
+            if playlists.playlists.isEmpty {
+                Button { isNamingPlaylist = true } label: { NewPlaylistRow() }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 20)
+            } else {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    ForEach(playlists.playlists) { playlist in
+                        NavigationLink(value: playlist.id) {
+                            PlaylistCard(playlist: playlist)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button { isNamingPlaylist = true } label: { NewPlaylistCard() }
+                        .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 20)
+            }
         }
     }
 
@@ -250,5 +288,82 @@ private struct TopicCard: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .opacity(topic.isAvailable ? 1 : 0.55)
+    }
+}
+
+private struct PlaylistCard: View {
+    let playlist: Playlist
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay { CollectionArt(playlist: playlist) }
+            .overlay(
+                LinearGradient(colors: [.clear, .black.opacity(0.4)], startPoint: .center, endPoint: .bottom)
+            )
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(playlist.name)
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundColor(.creamWhite)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text(playlist.summary)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundColor(.creamWhite.opacity(0.75))
+                }
+                .padding(14)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+private struct NewPlaylistCard: View {
+    var body: some View {
+        Color.creamWhite.opacity(0.04)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                VStack(spacing: 10) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 24, weight: .light))
+                        .foregroundColor(.mutedGold)
+                    Text("New Playlist")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundColor(.creamWhite.opacity(0.75))
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(Color.creamWhite.opacity(0.12), lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+    }
+}
+
+private struct NewPlaylistRow: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "plus")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundColor(.mutedGold)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("New Playlist")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(.creamWhite)
+                Text("Gather your favorite affirmations")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundColor(.creamWhite.opacity(0.65))
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(Color.creamWhite.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(Color.creamWhite.opacity(0.12), lineWidth: 1)
+        )
+        .contentShape(Rectangle())
     }
 }

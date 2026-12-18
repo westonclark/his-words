@@ -5,6 +5,7 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var dragOffset: CGFloat = 0
     @State private var showOptions = false
+    @State private var trackToSave: Track?
     /// The scene photo, and the one it's replacing. On a change the new photo
     /// fades in over the old, which stays put underneath until covered.
     @State private var backgroundImageName: String?
@@ -56,9 +57,14 @@ struct PlayerView: View {
                 .contentShape(Rectangle())
                 .gesture(dismissDrag)
 
-                if let context = audio.context, context.topic.hasVoiceOptions {
+                if let context = audio.context, context.hasVoiceOptions {
                     playbackOptions(context: context)
-                    optionsToggle
+                    HStack {
+                        addButton
+                        Spacer()
+                        optionsToggle
+                    }
+                    .padding(.bottom, 4)
                 }
 
                 progressBar
@@ -71,6 +77,7 @@ struct PlayerView: View {
         }
         .offset(y: dragOffset)
         .animation(.interactiveSpring(), value: dragOffset)
+        .sheet(item: $trackToSave) { AddToPlaylistView(track: $0) }
         .onAppear { backgroundImageName = audio.currentPlaylistImageName }
         .onChange(of: audio.currentPlaylistImageName) { old, new in
             previousBackgroundImageName = old
@@ -151,9 +158,21 @@ struct PlayerView: View {
                 .frame(width: 44, height: 32)
                 .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.bottom, 4)
         .accessibilityLabel(showOptions ? "Hide options" : "Narrator, perspective and background")
+    }
+
+    /// Saves the current affirmation to a playlist.
+    private var addButton: some View {
+        Button {
+            trackToSave = audio.currentTrack
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.creamWhite.opacity(0.8))
+                .frame(width: 44, height: 32)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Add to a playlist")
     }
 
     /// Narrator and perspective toggles, then the backgrounds. Their space is

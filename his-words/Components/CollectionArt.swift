@@ -10,6 +10,8 @@ struct CollectionPalette {
     /// The faint centre highlight and the icon watermark.
     let accent: Color
 
+    static let playlist = CollectionPalette(deep: Color(hex: 0x1F1D1A), glow: Color(hex: 0x7D6A45), accent: .mutedGold)
+
     static func of(_ topic: Topic) -> CollectionPalette {
         switch topic {
         case .biblicalAffirmations: return .init(deep: Color(hex: 0x141D33), glow: Color(hex: 0x3B5A92), accent: .mutedGold)
@@ -38,12 +40,28 @@ private extension Color {
 /// Soft coloured light pooling in a dark field, with fine grain and the
 /// collection's icon as a faint watermark. Fills whatever frame it's given.
 struct CollectionArt: View {
-    let topic: Topic
+    let palette: CollectionPalette
+    let icon: String
+    /// Picks the grain pattern.
+    let seed: String
     /// A bigger watermark, for the featured card and the page header.
-    var large = false
+    let large: Bool
+
+    init(topic: Topic, large: Bool = false) {
+        palette = .of(topic)
+        icon = topic.icon
+        seed = topic.rawValue
+        self.large = large
+    }
+
+    init(playlist: Playlist, large: Bool = false) {
+        palette = .playlist
+        icon = Playlist.icon
+        seed = playlist.id.uuidString
+        self.large = large
+    }
 
     var body: some View {
-        let palette = CollectionPalette.of(topic)
         GeometryReader { geo in
             let reach = max(geo.size.width, geo.size.height)
             ZStack {
@@ -66,11 +84,11 @@ struct CollectionArt: View {
                     startRadius: 0,
                     endRadius: reach * 0.35
                 )
-                Image(systemName: topic.icon)
+                Image(systemName: icon)
                     .font(.system(size: large ? 120 : 72, weight: .light))
                     .foregroundStyle(palette.accent.opacity(0.10))
                     .position(x: geo.size.width * 0.82, y: geo.size.height * 0.34)
-                Grain(seed: topic.rawValue)
+                Grain(seed: seed)
             }
         }
         .clipped()
