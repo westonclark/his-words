@@ -4,8 +4,6 @@ struct PlayerView: View {
     @EnvironmentObject var audio: AudioPlayerService
     @Environment(\.dismiss) private var dismiss
     @State private var dragOffset: CGFloat = 0
-    @State private var showOptions = false
-    @State private var trackToSave: Track?
     /// The scene photo, and the one it's replacing. On a change the new photo
     /// fades in over the old, which stays put underneath until covered.
     @State private var backgroundImageName: String?
@@ -58,13 +56,9 @@ struct PlayerView: View {
                 .gesture(dismissDrag)
 
                 if let context = audio.context, context.hasVoiceOptions {
-                    playbackOptions(context: context)
-                    HStack {
-                        addButton
-                        Spacer()
-                        optionsToggle
-                    }
-                    .padding(.bottom, 4)
+                    ScenePicker(selection: context.ambience) { audio.setAmbience($0) }
+                        .padding(.bottom, 8)
+                    voiceOptions(context: context)
                 }
 
                 progressBar
@@ -77,7 +71,6 @@ struct PlayerView: View {
         }
         .offset(y: dragOffset)
         .animation(.interactiveSpring(), value: dragOffset)
-        .sheet(item: $trackToSave) { AddToPlaylistView(track: $0) }
         .onAppear { backgroundImageName = audio.currentPlaylistImageName }
         .onChange(of: audio.currentPlaylistImageName) { old, new in
             previousBackgroundImageName = old
@@ -134,111 +127,44 @@ struct PlayerView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Close player")
+
+            // Only affirmations can be saved to a playlist.
+            if let track = audio.currentTrack, track.affirmationID != nil {
+                MoreMenu(track: track)
+                    .equatable()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .padding(.vertical, 4)
     }
 
     // MARK: – Playback options
 
-    /// Shows and hides the narrator, perspective and background choices just
-    /// above it. Sits right above the progress bar either way.
-    private var optionsToggle: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.25)) { showOptions.toggle() }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(showOptions ? .mutedGold : .creamWhite.opacity(0.8))
-                .frame(width: 44, height: 32)
-                .contentShape(Rectangle())
+    /// Narrator and perspective toggles side by side. Each change restarts the
+    /// current track.
+    private func voiceOptions(context: PlaybackContext) -> some View {
+        // Three equal spacers so the outer margins match the gap between the two.
+        HStack(spacing: 0) {
+            Spacer(minLength: 12)
+
+            SegmentedToggle(
+                options: VoiceOption.allCases,
+                selection: context.voice,
+                label: \.label
+            ) { audio.setVoice($0) }
+
+            Spacer(minLength: 12)
+
+            SegmentedToggle(
+                options: PersonOption.allCases,
+                selection: context.person,
+                label: \.label
+            ) { audio.setPerson($0) }
+
+            Spacer(minLength: 12)
         }
-        .accessibilityLabel(showOptions ? "Hide options" : "Narrator, perspective and background")
-    }
-
-    /// Saves the current affirmation to a playlist.
-    private var addButton: some View {
-        Button {
-            trackToSave = audio.currentTrack
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(.creamWhite.opacity(0.8))
-                .frame(width: 44, height: 32)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Add to a playlist")
-    }
-
-    /// Narrator and perspective toggles, then the backgrounds. Their space is
-    /// kept while hidden so showing them is a fade, not a reshuffle. Each
-    /// change restarts the current track.
-    private func playbackOptions(context: PlaybackContext) -> some View {
-        VStack(spacing: 28) {
-            // Three equal spacers so the outer margins match the gap between the two.
-            HStack(spacing: 0) {
-                Spacer(minLength: 12)
-
-                SegmentedToggle(
-                    options: VoiceOption.allCases,
-                    selection: context.voice,
-                    label: \.label
-                ) { audio.setVoice($0) }
-
-                Spacer(minLength: 12)
-
-                SegmentedToggle(
-                    options: PersonOption.allCases,
-                    selection: context.person,
-                    label: \.label
-                ) { audio.setPerson($0) }
-
-                Spacer(minLength: 12)
-            }
-            .padding(.horizontal, -24)  // cancel the parent inset so margins measure from the screen edge
-
-            ambiencePicker(selection: context.ambience)
-        }
-        .padding(.bottom, 12)
-        .opacity(showOptions ? 1 : 0)
-        .allowsHitTesting(showOptions)
-        .accessibilityHidden(!showOptions)
-    }
-
-    /// The scenes as round photos; the chosen one ringed in gold with its name
-    /// beneath.
-    private func ambiencePicker(selection: Ambience) -> some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 26) {
-                ForEach(Ambience.allCases) { ambience in
-                    let isSelected = ambience == selection
-                    Button {
-                        audio.setAmbience(ambience)
-                    } label: {
-                        Image(ambience.imageName)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 44, height: 44)
-                            .clipShape(Circle())
-                            .opacity(isSelected ? 1 : 0.6)
-                            .padding(3)
-                            .overlay(
-                                Circle().stroke(isSelected ? Color.mutedGold : Color.creamWhite.opacity(0.2), lineWidth: isSelected ? 2 : 1)
-                            )
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(ambience.displayName)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-
-            Text(selection.displayName)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundColor(.creamWhite.opacity(0.7))
-                .contentTransition(.opacity)
-                .accessibilityHidden(true)
-        }
-        .animation(.snappy(duration: 0.25), value: selection)
+        .padding(.horizontal, -24)  // cancel the parent inset so margins measure from the screen edge
+        .padding(.bottom, 16)
     }
 
     private var dismissDrag: some Gesture {
@@ -429,6 +355,39 @@ struct PlayerView: View {
     }
 }
 
+// MARK: – More menu
+
+/// Less common actions, kept out of the way.
+///
+/// Its own equatable view because the player redraws several times a second to
+/// move the progress bar, and rebuilding a menu while it's open can make it
+/// drop the tap.
+private struct MoreMenu: View, Equatable {
+    let track: Track
+
+    @State private var trackToSave: Track?
+
+    static func == (lhs: MoreMenu, rhs: MoreMenu) -> Bool { lhs.track == rhs.track }
+
+    var body: some View {
+        Menu {
+            Button {
+                trackToSave = track
+            } label: {
+                Label("Add to Playlist", systemImage: "text.badge.plus")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.creamWhite.opacity(0.8))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("More")
+        .sheet(item: $trackToSave) { AddToPlaylistView(track: $0) }
+    }
+}
+
 // MARK: – Segmented toggle
 
 private struct SegmentedToggle<Option: Identifiable & Equatable>: View {
@@ -461,6 +420,7 @@ private struct SegmentedToggle<Option: Identifiable & Equatable>: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(3)
@@ -468,5 +428,76 @@ private struct SegmentedToggle<Option: Identifiable & Equatable>: View {
         .environment(\.colorScheme, .dark)
         .overlay(Capsule().stroke(Color.creamWhite.opacity(0.1), lineWidth: 1))
         .animation(.snappy(duration: 0.25), value: selection)
+    }
+}
+
+// MARK: – Scene picker
+
+/// A plain "Scene" label. Tapping it opens the list of scenes above it;
+/// choosing one closes it again.
+private struct ScenePicker: View {
+    let selection: Ambience
+    let onSelect: (Ambience) -> Void
+
+    @State private var isOpen = false
+
+    var body: some View {
+        VStack(spacing: 4) {
+            if isOpen {
+                sceneList
+                    .transition(.opacity)
+            }
+
+            Button(action: toggle) {
+                HStack(spacing: 5) {
+                    Text("Scene")
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 10, weight: .semibold))
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+                .foregroundColor(.creamWhite.opacity(0.8))
+                .padding(.horizontal, 20)
+                .frame(height: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Scene")
+            .accessibilityValue(selection.displayName)
+            .accessibilityHint(isOpen ? "Closes the list" : "Opens the list")
+        }
+        .font(.system(size: 13, weight: .medium, design: .rounded))
+    }
+
+    private var sceneList: some View {
+        VStack(spacing: 2) {
+            ForEach(Ambience.allCases) { ambience in
+                let isSelected = ambience == selection
+                Button {
+                    onSelect(ambience)
+                    toggle()
+                } label: {
+                    Text(ambience.displayName)
+                        .foregroundColor(isSelected ? .creamWhite : .creamWhite.opacity(0.6))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(Color.creamWhite.opacity(isSelected ? 0.16 : 0))
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .frame(width: 160)
+        .background(RoundedRectangle(cornerRadius: 17).fill(.ultraThinMaterial))
+        .environment(\.colorScheme, .dark)
+        .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.creamWhite.opacity(0.1), lineWidth: 1))
+    }
+
+    private func toggle() {
+        withAnimation(.snappy(duration: 0.25)) { isOpen.toggle() }
     }
 }
