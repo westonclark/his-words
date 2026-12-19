@@ -14,12 +14,15 @@ struct Track: Identifiable, Codable, Hashable {
     /// perspective it was recorded in. Playlists save this. Nil for music and
     /// nature sounds.
     let affirmationID: String?
+    /// The track's own cover, where it differs from the rest of its list.
+    let imageName: String?
 
-    init(id: UUID, title: String, verse: String? = nil, category: Category, duration: TimeInterval, streamURL: String, isPremium: Bool, isLoop: Bool = false, affirmationID: String? = nil) {
+    init(id: UUID, title: String, verse: String? = nil, category: Category, duration: TimeInterval, streamURL: String, isPremium: Bool, isLoop: Bool = false, affirmationID: String? = nil, imageName: String? = nil) {
         self.id = id; self.title = title; self.verse = verse; self.category = category
         self.duration = duration; self.streamURL = streamURL
         self.isPremium = isPremium; self.isLoop = isLoop
         self.affirmationID = affirmationID
+        self.imageName = imageName
     }
 
     enum Category: String, CaseIterable, Codable, Hashable {

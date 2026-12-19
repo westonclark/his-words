@@ -15,7 +15,8 @@ final class AudioPlayerService: ObservableObject {
     @Published var currentIndex: Int = 0
     @Published private(set) var repeatMode: RepeatMode = PlaybackPreferences.repeatMode
     @Published var sessionSeconds: TimeInterval = 0
-    @Published var currentPlaylistImageName: String? = nil
+    /// The image to show for the current track.
+    @Published private(set) var currentPlaylistImageName: String? = nil
     @Published var currentPlaylistTotalCount: Int = 0
 
     /// Position and length of the current track, for the scrubber.
@@ -46,6 +47,8 @@ final class AudioPlayerService: ObservableObject {
     private var timeObserver: Any?
     private var currentItemObservation: NSKeyValueObservation?
     private var loopObserver: NSObjectProtocol?
+    /// The playlist's image, for tracks without their own.
+    private var playlistImageName: String?
     private var localURLOverrides: [UUID: URL] = [:]
 
     /// Which playlist index each queued item represents, so an advance to the
@@ -113,11 +116,11 @@ final class AudioPlayerService: ObservableObject {
         loadContextPlaylist(startingAt: index)
     }
 
-    /// Plays a standalone album. Clears the topic context so the voice and
-    /// person toggles don't apply to it.
-    func start(album: HealingAlbum, startingAt index: Int = 0) {
+    /// Plays the piano albums straight through. Clears the topic context so the
+    /// voice and person toggles don't apply to them.
+    func startPiano(at index: Int = 0) {
         context = nil
-        play(playlist: Catalog.tracks(for: album), startingAt: index, imageName: album.imageName)
+        play(playlist: Catalog.pianoTracks, startingAt: index)
     }
 
     /// Swaps the background sound, restarting the current track over it. The
@@ -154,7 +157,7 @@ final class AudioPlayerService: ObservableObject {
     func play(playlist: [Track], startingAt index: Int = 0, localURLs: [UUID: URL] = [:], imageName: String? = nil, totalCount: Int = 0) {
         localURLOverrides = localURLs
         currentPlaylist = playlist
-        currentPlaylistImageName = imageName
+        playlistImageName = imageName
         currentPlaylistTotalCount = totalCount > 0 ? totalCount : playlist.count
         rebuildQueue(startingAt: index)
     }
@@ -229,6 +232,7 @@ final class AudioPlayerService: ObservableObject {
         currentPlaylist = []
         currentIndex = 0
         currentPlaylistTotalCount = 0
+        playlistImageName = nil
         currentPlaylistImageName = nil
         currentTrack = nil
         context = nil
@@ -302,7 +306,7 @@ final class AudioPlayerService: ObservableObject {
         configureLooping(for: currentPlaylist[start])
 
         currentIndex = start
-        currentTrack = currentPlaylist[start]
+        setCurrentTrack(currentPlaylist[start])
         playbackTime = 0
         playbackDuration = 0
 
@@ -323,6 +327,13 @@ final class AudioPlayerService: ObservableObject {
             indexByItem[ObjectIdentifier(item)] = offset
             player.insert(item, after: nil)
         }
+    }
+
+    /// Shows the track with its own cover, or the playlist's if it has none.
+    private func setCurrentTrack(_ track: Track) {
+        currentTrack = track
+        let imageName = track.imageName ?? playlistImageName
+        if currentPlaylistImageName != imageName { currentPlaylistImageName = imageName }
     }
 
     private func clearQueue() {
@@ -390,7 +401,7 @@ final class AudioPlayerService: ObservableObject {
         guard let index = indexByItem[ObjectIdentifier(item)] else { return }
         enqueueTracks(through: index + tracksQueuedAhead)
         currentIndex = index
-        currentTrack = currentPlaylist[index]
+        setCurrentTrack(currentPlaylist[index])
         playbackTime = 0
         playbackDuration = 0
         updateNowPlayingInfo()

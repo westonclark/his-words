@@ -5,8 +5,8 @@ import SwiftUI
 /// choosing here.
 ///
 /// Nature sounds are single loops with no track list: their page lists the
-/// sounds, each playing straight away. A piano album lists its tracks, playing
-/// over the album's art.
+/// sounds, each playing straight away. The piano albums share one list, each
+/// track playing over its album's art.
 struct CollectionView: View {
     let topic: Topic
 
@@ -26,8 +26,8 @@ struct CollectionView: View {
         ) {
             if topic.hasVoiceOptions {
                 trackList
-            } else if let album = topic.album {
-                albumTrackList(album)
+            } else if topic == .piano {
+                pianoTrackList
             } else {
                 ambienceList
             }
@@ -93,8 +93,9 @@ struct CollectionView: View {
         }
     }
 
-    private func albumTrackList(_ album: HealingAlbum) -> some View {
-        let tracks = Catalog.tracks(for: album)
+    /// Every piano album in one list, each track naming its album.
+    private var pianoTrackList: some View {
+        let tracks = Catalog.pianoTracks
         return LazyVStack(spacing: 0) {
             ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
                 let isCurrent = audio.currentTrack?.id == track.id
@@ -104,7 +105,7 @@ struct CollectionView: View {
                     isCurrent: isCurrent,
                     isPlaying: isCurrent && audio.isPlaying
                 ) {
-                    startPlayback(album, at: index)
+                    startPiano(at: index)
                 }
             }
         }
@@ -125,12 +126,12 @@ struct CollectionView: View {
         startPlayback(PlaybackContext(topic: topic, ambience: ambience))
     }
 
-    private func startPlayback(_ album: HealingAlbum, at index: Int) {
+    private func startPiano(at index: Int) {
         guard trial.isSubscribed else {
             appState.showPaywall = true
             return
         }
-        audio.start(album: album, startingAt: index)
+        audio.startPiano(at: index)
         showPlayer = true
     }
 }

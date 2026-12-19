@@ -13,6 +13,7 @@ struct TopicArt: View {
                     Image(imageName)
                         .resizable()
                         .scaledToFill()
+                        .scaleEffect(HealingAlbum.coverZoom(for: imageName), anchor: .top)
                 } else {
                     LinearGradient(
                         colors: [.charcoal, .darkCharcoal],

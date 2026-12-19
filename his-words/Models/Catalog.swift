@@ -13,9 +13,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     case childOfAKing         = "child-of-a-king"
     case paulsPrayers         = "pauls-prayers"
     case healingFrequencies   = "healing-frequencies"
-    case pianoNature432Vol1   = "nature-and-432hz-piano-vol-1"
-    case pianoNature432Vol2   = "nature-and-432hz-piano-vol-2"
-    case pianoOcean444        = "ocean-and-444hz-piano"
+    case piano                = "piano"
     case proverbs             = "proverbs"
     case confidence           = "confidence"
 
@@ -31,20 +29,17 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations, .childOfAKing, .paulsPrayers, .proverbs, .confidence:
             return .affirmations
-        case .healingFrequencies, .pianoNature432Vol1, .pianoNature432Vol2, .pianoOcean444:
+        case .healingFrequencies, .piano:
             return .calmingFrequencies
         }
     }
-
-    /// The piano album a collection plays, for the collections that are one.
-    var album: HealingAlbum? { HealingAlbum.all.first { $0.folder == rawValue } }
 
     /// The series a collection belongs to, shown ahead of its name.
     var series: String? {
         switch self {
         case .biblicalAffirmations, .childOfAKing, .paulsPrayers, .confidence: return "Biblical Affirmations"
         case .proverbs:             return "Proverbs"
-        case .healingFrequencies, .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+        case .healingFrequencies, .piano:
             return nil
         }
     }
@@ -54,8 +49,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations: return "Identity in Christ"
         case .healingFrequencies:   return "Nature & Calming Frequencies"
-        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
-            return album?.title ?? ""
+        case .piano:                return "Nature Sounds & Piano"
         case .childOfAKing:         return "As a Child of a King"
         case .paulsPrayers:         return "Paul's Prayers"
         case .proverbs:             return "Wisdom & Prosperity"
@@ -67,8 +61,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations: return "Scripture-rooted identity, spoken over you"
         case .healingFrequencies:   return "Solfeggio tones for rest and restoration"
-        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
-            return album?.subtitle ?? ""
+        case .piano:                return "Nature sounds with 432Hz and 444Hz piano"
         case .childOfAKing:         return "Fifty declarations of who you are in Him"
         case .paulsPrayers:         return "The apostle's prayers, prayed over you"
         case .proverbs, .confidence: return "Coming soon"
@@ -78,7 +71,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var isAvailable: Bool {
         switch self {
         case .biblicalAffirmations, .healingFrequencies, .childOfAKing, .paulsPrayers,
-             .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+             .piano:
             return true
         case .proverbs, .confidence: return false
         }
@@ -89,8 +82,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations: return "topic-biblical-affirmations"
         case .healingFrequencies:   return Ambience.oceanWaves.imageName
-        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
-            return album?.imageName
+        case .piano:                return HealingAlbum.all.first?.imageName
         case .childOfAKing:         return "topic-child-of-a-king"
         case .paulsPrayers:         return Ambience.summerNight.imageName
         case .proverbs, .confidence: return nil
@@ -101,8 +93,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .biblicalAffirmations: return "text.bubble.fill"
         case .healingFrequencies:   return "waveform"
-        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
-            return "pianokeys"
+        case .piano:                return "pianokeys"
         case .childOfAKing:         return "crown.fill"
         case .paulsPrayers:         return "hands.sparkles.fill"
         case .proverbs:             return "scroll.fill"
@@ -114,7 +105,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var hasVoiceOptions: Bool {
         switch self {
         case .biblicalAffirmations, .childOfAKing, .paulsPrayers: return true
-        case .healingFrequencies, .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2,
+        case .healingFrequencies, .piano,
              .proverbs, .confidence:
             return false
         }
@@ -334,8 +325,7 @@ enum Catalog {
             return childOfAKingTracks(context)
         case .paulsPrayers:
             return tracks(for: context, topicFolder: "pauls-prayers", recordings: paulsPrayersRecordings)
-        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
-            return topic.album.map { tracks(for: $0) } ?? []
+        case .piano:                return pianoTracks
         case .proverbs, .confidence:
             return []
         }
@@ -379,7 +369,10 @@ enum Catalog {
     }
 
     /// Piano albums under healing-frequencies/<album folder>/<file>.m4a.
-    static func tracks(for album: HealingAlbum) -> [Track] {
+    /// Every album in order, played as one list.
+    static var pianoTracks: [Track] { HealingAlbum.all.flatMap(tracks(for:)) }
+
+    private static func tracks(for album: HealingAlbum) -> [Track] {
         album.recordings.map { recording in
             let path = "\(audioBase)/healing-frequencies/\(album.folder)/\(recording.file).m4a"
             return Track(
@@ -389,7 +382,8 @@ enum Catalog {
                 category: album.category,
                 duration: 0,
                 streamURL: "\(cdnBase)/\(path)",
-                isPremium: false
+                isPremium: false,
+                imageName: album.imageName
             )
         }
     }
@@ -1245,7 +1239,6 @@ private let childOfAKingRecordings: [VoiceRecording] = [
 struct HealingAlbum: Identifiable, Hashable {
     let folder: String
     let title: String
-    let subtitle: String
     let imageName: String
     let category: Track.Category
     let recordings: [VoiceRecording]
@@ -1255,21 +1248,16 @@ struct HealingAlbum: Identifiable, Hashable {
     static func == (lhs: HealingAlbum, rhs: HealingAlbum) -> Bool { lhs.folder == rhs.folder }
     func hash(into hasher: inout Hasher) { hasher.combine(folder) }
 
+    /// The nature covers have title text baked into the bottom quarter. Zooming
+    /// by this from the top edge pushes that part out of frame.
+    static func coverZoom(for imageName: String) -> CGFloat {
+        imageName.hasPrefix("healing-album-nature") ? 1.4 : 1
+    }
+
     static let all: [HealingAlbum] = [
-        .init(
-            folder: "ocean-and-444hz-piano",
-            title: "Nature & 444Hz Piano, Vol. 3",
-            subtitle: "Ocean waves with 444Hz piano",
-            imageName: "healing-album-ocean-444hz",
-            category: .ocean,
-            recordings: [
-                .init(file: "peace-be-still", title: "Peace, Be Still", verse: ""),
-            ]
-        ),
         .init(
             folder: "nature-and-432hz-piano-vol-1",
             title: "Nature & 432Hz Piano, Vol. 1",
-            subtitle: "Nature sounds with 432Hz piano",
             imageName: "healing-album-nature-432hz-vol-1",
             category: .forest,
             recordings: [
@@ -1282,13 +1270,21 @@ struct HealingAlbum: Identifiable, Hashable {
         .init(
             folder: "nature-and-432hz-piano-vol-2",
             title: "Nature & 432Hz Piano, Vol. 2",
-            subtitle: "Nature sounds with 432Hz piano",
             imageName: "healing-album-nature-432hz-vol-2",
             category: .forest,
             recordings: [
                 .init(file: "01-refuge", title: "Refuge", verse: ""),
                 .init(file: "02-strength", title: "Strength", verse: ""),
                 .init(file: "03-rest-and-release", title: "Rest & Release", verse: ""),
+            ]
+        ),
+        .init(
+            folder: "ocean-and-444hz-piano",
+            title: "Nature & 444Hz Piano, Vol. 3",
+            imageName: "healing-album-ocean-444hz",
+            category: .ocean,
+            recordings: [
+                .init(file: "peace-be-still", title: "Peace, Be Still", verse: ""),
             ]
         ),
     ]
