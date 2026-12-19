@@ -84,6 +84,19 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// The photo on the collection's home screen card and page. Nil shows plain grey.
+    var imageName: String? {
+        switch self {
+        case .biblicalAffirmations: return "topic-biblical-affirmations"
+        case .healingFrequencies:   return Ambience.oceanWaves.imageName
+        case .pianoOcean444, .pianoNature432Vol1, .pianoNature432Vol2:
+            return album?.imageName
+        case .childOfAKing:         return "topic-child-of-a-king"
+        case .paulsPrayers:         return Ambience.summerNight.imageName
+        case .proverbs, .confidence: return nil
+        }
+    }
+
     var icon: String {
         switch self {
         case .biblicalAffirmations: return "text.bubble.fill"

@@ -27,7 +27,7 @@ struct PlaylistView: View {
             title: playlist.name,
             icon: Playlist.icon,
             summary: playlist.summary,
-            art: CollectionArt(playlist: playlist, large: true)
+            art: PlaylistArt(playlist: playlist, large: true)
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 trackList(playlist)

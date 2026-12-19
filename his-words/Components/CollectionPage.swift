@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// The page shared by collections and playlists: coloured art behind a title
+/// The page shared by collections and playlists: art behind a title
 /// that scrolls away, over a list on the dark ground.
-struct CollectionPage<Content: View>: View {
+struct CollectionPage<Art: View, Content: View>: View {
     let title: String
     var series: String?
     let icon: String
     let summary: String
-    let art: CollectionArt
+    let art: Art
     @ViewBuilder let content: Content
 
     @EnvironmentObject private var audio: AudioPlayerService
@@ -69,7 +69,7 @@ struct CollectionPage<Content: View>: View {
             .frame(height: 380)
             .overlay { art }
             .overlay {
-                // Keeps the title readable over the brightest glow.
+                // Keeps the title readable over bright skies.
                 LinearGradient(
                     colors: [.black.opacity(0.15), .black.opacity(0.45)],
                     startPoint: .top,

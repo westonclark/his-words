@@ -22,7 +22,7 @@ struct CollectionView: View {
             series: topic.series,
             icon: topic.icon,
             summary: summaryText,
-            art: CollectionArt(topic: topic, large: true)
+            art: TopicArt(topic: topic)
         ) {
             if topic.hasVoiceOptions {
                 trackList

@@ -217,10 +217,10 @@ private struct FeaturedTopicCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            CollectionArt(topic: topic, large: true)
+            TopicArt(topic: topic)
                 .frame(height: 200)
                 .overlay(
-                    LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
+                    LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 20))
 
@@ -251,9 +251,9 @@ private struct TopicCard: View {
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
-            .overlay { CollectionArt(topic: topic) }
+            .overlay { TopicArt(topic: topic) }
             .overlay(
-                LinearGradient(colors: [.clear, .black.opacity(0.4)], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
             )
             .overlay(alignment: .topTrailing) {
                 if !topic.isAvailable {
@@ -297,7 +297,7 @@ private struct PlaylistCard: View {
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
-            .overlay { CollectionArt(playlist: playlist) }
+            .overlay { PlaylistArt(playlist: playlist) }
             .overlay(
                 LinearGradient(colors: [.clear, .black.opacity(0.4)], startPoint: .center, endPoint: .bottom)
             )

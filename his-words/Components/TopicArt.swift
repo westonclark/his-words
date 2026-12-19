@@ -1,0 +1,30 @@
+import SwiftUI
+
+/// A collection's photo, or plain grey with its icon if it has none. Shared by
+/// its home screen card and its page header, so the two always match. Fills
+/// whatever frame it's given.
+struct TopicArt: View {
+    let topic: Topic
+
+    var body: some View {
+        Color.clear
+            .overlay {
+                if let imageName = topic.imageName {
+                    Image(imageName)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    LinearGradient(
+                        colors: [.charcoal, .darkCharcoal],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    Image(systemName: topic.icon)
+                        .font(.system(size: 34))
+                        .foregroundColor(.creamWhite.opacity(0.22))
+                }
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}
