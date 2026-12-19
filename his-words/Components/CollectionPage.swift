@@ -8,6 +8,8 @@ struct CollectionPage<Art: View, Content: View>: View {
     let icon: String
     let summary: String
     let art: Art
+    /// Starts the list from the top. Nil hides the button.
+    var onPlayAll: (() -> Void)?
     @ViewBuilder let content: Content
 
     @EnvironmentObject private var audio: AudioPlayerService
@@ -127,10 +129,35 @@ struct CollectionPage<Art: View, Content: View>: View {
                 }
             }
 
-            summaryChip
+            HStack {
+                summaryChip
+                Spacer()
+                if let onPlayAll { playAllButton(onPlayAll) }
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 72)
+    }
+
+    private func playAllButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 10))
+                Text("Play All")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+            }
+            .foregroundColor(.warmBlack)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(Color.mutedGold)
+            .clipShape(Capsule())
+            // A full-size tap area around the small pill.
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -7)
     }
 
     /// What the collection holds: a track count, or a continuous loop.

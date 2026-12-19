@@ -200,6 +200,14 @@ final class AudioPlayerService: ObservableObject {
         if let currentTrack { configureLooping(for: currentTrack) }
     }
 
+    /// Loops the list about to be played, whatever was chosen before, so
+    /// "Play All" never sticks on one track or stops at the end.
+    func repeatWholeList() {
+        repeatMode = .all
+        PlaybackPreferences.repeatMode = .all
+        if let currentTrack { configureLooping(for: currentTrack) }
+    }
+
     private var repeatsPlaylist: Bool { repeatMode != .off }
 
     /// Skipping forward is the one jump the queue already holds buffered, so it

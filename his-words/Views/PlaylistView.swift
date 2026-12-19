@@ -27,7 +27,11 @@ struct PlaylistView: View {
             title: playlist.name,
             icon: Playlist.icon,
             summary: playlist.summary,
-            art: PlaylistArt(playlist: playlist, large: true)
+            art: PlaylistArt(playlist: playlist, large: true),
+            onPlayAll: playlist.affirmationIDs.isEmpty ? nil : {
+                audio.repeatWholeList()
+                startPlayback(PlaybackContext(source: .playlist(playlist.affirmationIDs)), at: 0)
+            }
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 trackList(playlist)

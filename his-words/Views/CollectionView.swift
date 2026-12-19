@@ -22,7 +22,8 @@ struct CollectionView: View {
             series: topic.series,
             icon: topic.icon,
             summary: summaryText,
-            art: TopicArt(topic: topic)
+            art: TopicArt(topic: topic),
+            onPlayAll: playAll
         ) {
             if topic.hasVoiceOptions {
                 trackList
@@ -112,6 +113,23 @@ struct CollectionView: View {
     }
 
     // MARK: – Playback
+
+    /// Nil for the nature sounds, which each loop on their own.
+    private var playAll: (() -> Void)? {
+        if topic.hasVoiceOptions {
+            return {
+                audio.repeatWholeList()
+                startPlayback(PlaybackContext(topic: topic))
+            }
+        }
+        if topic == .piano {
+            return {
+                audio.repeatWholeList()
+                startPiano(at: 0)
+            }
+        }
+        return nil
+    }
 
     private func startPlayback(_ context: PlaybackContext, at index: Int = 0) {
         guard trial.isSubscribed else {
