@@ -275,6 +275,7 @@ private struct TopicCard: View {
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundColor(.creamWhite)
                         .lineLimit(2)
+                        .minimumScaleFactor(0.8)  // long names on small phones
                     // Smaller than the name so the series fits on one line.
                     if let series = topic.series {
                         Text(series)

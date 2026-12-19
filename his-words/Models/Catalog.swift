@@ -48,8 +48,8 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     var name: String {
         switch self {
         case .biblicalAffirmations: return "Identity in Christ"
-        case .healingFrequencies:   return "Nature & Calming Frequencies"
-        case .piano:                return "Nature Sounds & Piano"
+        case .healingFrequencies:   return "Nature Sounds & Calming Frequencies"
+        case .piano:                return "Nature Sounds & Piano Melodies"
         case .childOfAKing:         return "As a Child of a King"
         case .paulsPrayers:         return "Paul's Prayers"
         case .proverbs:             return "Wisdom & Prosperity"
