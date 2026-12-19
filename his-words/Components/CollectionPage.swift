@@ -95,22 +95,27 @@ struct CollectionPage<Art: View, Content: View>: View {
             .accessibilityHidden(true)
     }
 
-    /// Solid behind the status bar and Back button, softening below them.
+    /// Dark behind the status bar and Back button, with a long fade below them.
     /// Shown once the header art has scrolled off, so rows don't run under the button.
     private var topBand: some View {
         GeometryReader { proxy in
-            let solid = proxy.safeAreaInsets.top
+            let covered = proxy.safeAreaInsets.top
+            let height = covered + 80
+            // Eased rather than straight, so there's no visible edge.
             LinearGradient(
                 stops: [
-                    .init(color: .warmBlack, location: 0),
-                    .init(color: .warmBlack, location: solid / (solid + 24)),
-                    .init(color: .warmBlack.opacity(0), location: 1),
+                    .init(color: .warmBlack,               location: 0),
+                    .init(color: .warmBlack.opacity(0.96), location: max(covered - 16, 0) / height),
+                    .init(color: .warmBlack.opacity(0.78), location: (covered + 12) / height),
+                    .init(color: .warmBlack.opacity(0.4),  location: (covered + 38) / height),
+                    .init(color: .warmBlack.opacity(0.12), location: (covered + 60) / height),
+                    .init(color: .warmBlack.opacity(0),    location: 1),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: solid + 24)
-            .offset(y: -solid)
+            .frame(height: height)
+            .offset(y: -covered)
         }
         .opacity(scrollProgress)
         .allowsHitTesting(false)
