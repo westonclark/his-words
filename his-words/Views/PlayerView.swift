@@ -12,6 +12,8 @@ struct PlayerView: View {
     @EnvironmentObject var audio: AudioPlayerService
     @Environment(\.dismiss) private var dismiss
     @State private var dragOffset: CGFloat = 0
+    /// The affirmation being added to a playlist, while that sheet is open.
+    @State private var trackToSave: Track?
     /// The scene photo, and the one it's replacing. On a change the new photo
     /// fades in over the old, which stays put underneath until covered.
     @State private var backgroundImageName: String?
@@ -54,9 +56,14 @@ struct PlayerView: View {
                 .animation(.easeInOut(duration: 0.5), value: audio.isGuided)
 
             VStack(spacing: 0) {
+                // The drag sits behind the buttons: around them, it claimed any
+                // tap where the finger slid a little.
                 dragHandle
-                    .contentShape(Rectangle())
-                    .gesture(dismissDrag)
+                    .background {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .gesture(dismissDrag)
+                    }
 
                 // Stacked, so one fades out in place as the other fades in.
                 ZStack {
@@ -76,6 +83,7 @@ struct PlayerView: View {
         }
         .offset(y: dragOffset)
         .animation(.interactiveSpring(), value: dragOffset)
+        .sheet(item: $trackToSave) { AddToPlaylistView(track: $0) }
         .onAppear { backgroundImageName = audio.currentPlaylistImageName }
         .onChange(of: audio.currentPlaylistImageName) { old, new in
             previousBackgroundImageName = old
@@ -183,9 +191,17 @@ struct PlayerView: View {
 
             // Only affirmations can be saved to a playlist.
             if let track = audio.currentTrack, track.affirmationID != nil {
-                MoreMenu(track: track)
-                    .equatable()
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                Button {
+                    trackToSave = track
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.creamWhite.opacity(0.8))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Add to Playlist")
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(.vertical, 4)
@@ -435,39 +451,6 @@ struct PlayerView: View {
         let mins = Int(seconds) / 60
         let secs = Int(seconds) % 60
         return String(format: "%d:%02d", mins, secs)
-    }
-}
-
-// MARK: – More menu
-
-/// Less common actions, kept out of the way.
-///
-/// Its own equatable view because the player redraws several times a second to
-/// move the progress bar, and rebuilding a menu while it's open can make it
-/// drop the tap.
-private struct MoreMenu: View, Equatable {
-    let track: Track
-
-    @State private var trackToSave: Track?
-
-    static func == (lhs: MoreMenu, rhs: MoreMenu) -> Bool { lhs.track == rhs.track }
-
-    var body: some View {
-        Menu {
-            Button {
-                trackToSave = track
-            } label: {
-                Label("Add to Playlist", systemImage: "text.badge.plus")
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(.creamWhite.opacity(0.8))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel("More")
-        .sheet(item: $trackToSave) { AddToPlaylistView(track: $0) }
     }
 }
 

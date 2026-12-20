@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var showPlayer = false
     @State private var path = NavigationPath()
     @State private var isNamingPlaylist = false
+    @State private var isShowingAccount = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -113,14 +114,8 @@ struct HomeView: View {
                 }
                 .padding(.top, 8)
             } else {
-                Menu {
-                    Button {
-                        if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
-                            openURL(url)
-                        }
-                    } label: {
-                        Label("Subscription", systemImage: "creditcard")
-                    }
+                Button {
+                    isShowingAccount = true
                 } label: {
                     Image(systemName: "person")
                         .font(.system(size: 16, weight: .regular))
@@ -133,6 +128,13 @@ struct HomeView: View {
                         .environment(\.colorScheme, .dark)
                 }
                 .accessibilityLabel("Account")
+                .confirmationDialog("Account", isPresented: $isShowingAccount) {
+                    Button("Subscription") {
+                        if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+                            openURL(url)
+                        }
+                    }
+                }
                 .padding(.top, -2)  // centres the circle on the "His Words" line
             }
         }

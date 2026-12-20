@@ -14,6 +14,9 @@ struct TopicArt: View {
                         .resizable()
                         .scaledToFill()
                         .scaleEffect(HealingAlbum.coverZoom(for: imageName), anchor: .top)
+                        // Clipping only hides the overflow; it would still take
+                        // taps meant for whatever is around the card.
+                        .allowsHitTesting(false)
                 } else {
                     LinearGradient(
                         colors: [.charcoal, .darkCharcoal],
@@ -26,6 +29,7 @@ struct TopicArt: View {
                 }
             }
             .clipped()
+            .contentShape(Rectangle())
             .accessibilityHidden(true)
     }
 }
