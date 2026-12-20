@@ -228,17 +228,9 @@ private struct FeaturedTopicCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20))
 
             VStack(alignment: .leading, spacing: 4) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(topic.name)
-                        .font(.system(size: 24, weight: .semibold, design: .serif))
-                        .foregroundColor(.creamWhite)
-                    if let series = topic.series {
-                        Text(series)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundColor(.creamWhite.opacity(0.75))
-                    }
-                }
-                .padding(.bottom, 4)
+                Text(topic.name)
+                    .font(.system(size: 24, weight: .semibold, design: .serif))
+                    .foregroundColor(.creamWhite)
                 Text(topic.subtitle)
                     .font(.system(size: 14, design: .rounded))
                     .foregroundColor(.creamWhite.opacity(0.75))
