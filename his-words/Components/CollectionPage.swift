@@ -13,7 +13,6 @@ struct CollectionPage<Art: View, Content: View>: View {
     @ViewBuilder let content: Content
 
     @EnvironmentObject private var audio: AudioPlayerService
-    @Environment(\.dismiss) private var dismiss
 
     /// 0 with the title at rest, 1 once it has scrolled about 80pt up. Fades in
     /// the dark band behind the Back button as the header art leaves.
@@ -44,21 +43,7 @@ struct CollectionPage<Art: View, Content: View>: View {
         }
         .overlay(alignment: .top) { topBand }
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { dismiss() } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 16, weight: .semibold))
-                        Text("Back")
-                            .font(.system(size: 17))
-                    }
-                    .foregroundColor(.creamWhite)
-                }
-            }
-        }
     }
 
     // MARK: – Header

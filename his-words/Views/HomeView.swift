@@ -44,6 +44,7 @@ struct HomeView: View {
                 path.append(playlists.create(named: name).id)
             }
         }
+        .tint(.creamWhite)  // the Back button
         // Sits outside the stack so it stays put across pushes.
         .overlay(alignment: .bottom) {
             if audio.currentTrack != nil {
