@@ -24,13 +24,14 @@ struct GuidedView: View {
 /// Centred when it fits, scrolling when it doesn't.
 private struct GuidedPage: View {
     let declaration: GuidedDeclaration
+    @Environment(\.isRoomy) private var isRoomy
 
     var body: some View {
         GeometryReader { geo in
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 32) {
+                VStack(spacing: isRoomy ? 44 : 32) {
                     paragraphs(declaration.statement, spacing: 20)
-                        .font(.system(size: 25, weight: .semibold, design: .serif))
+                        .font(.system(size: isRoomy ? 38 : 25, weight: .semibold, design: .serif))
 
                     VStack(spacing: 14) {
                         if let verse = declaration.verse {
@@ -39,7 +40,7 @@ private struct GuidedPage: View {
                         Text(declaration.verse == nil ? declaration.reference : "\(declaration.reference) NKJV")
                             .fontWeight(.semibold)
                     }
-                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .font(.system(size: isRoomy ? 23 : 17, weight: .medium, design: .rounded))
                     .foregroundColor(Color(white: 0.75))
                 }
                 .foregroundColor(.white)
@@ -48,6 +49,7 @@ private struct GuidedPage: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 28)
                 .padding(.vertical, 28)
+                .frame(maxWidth: 780)  // a readable line on iPad
                 .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             // Long passages dissolve at the edges instead of being cut off.

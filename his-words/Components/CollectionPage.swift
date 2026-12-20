@@ -13,6 +13,8 @@ struct CollectionPage<Art: View, Content: View>: View {
     @ViewBuilder let content: Content
 
     @EnvironmentObject private var audio: AudioPlayerService
+    @Environment(\.isRoomy) private var isRoomy
+    @Environment(\.typeScale) private var scale
 
     /// 0 with the title at rest, 1 once it has scrolled about 80pt up. Fades in
     /// the dark band behind the Back button as the header art leaves.
@@ -27,6 +29,7 @@ struct CollectionPage<Art: View, Content: View>: View {
                 VStack(alignment: .leading, spacing: 24) {
                     heading
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .centredColumn(columnWidth)
                         .background(alignment: .bottom) { headerArt }
                         .onGeometryChange(for: CGFloat.self) { proxy in
                             proxy.frame(in: .scrollView).minY
@@ -37,6 +40,7 @@ struct CollectionPage<Art: View, Content: View>: View {
                         }
 
                     content
+                        .centredColumn(columnWidth)
                 }
                 .padding(.bottom, audio.currentTrack != nil ? 110 : 40)
             }
@@ -46,6 +50,8 @@ struct CollectionPage<Art: View, Content: View>: View {
         .toolbarBackground(.hidden, for: .navigationBar)
     }
 
+    private var columnWidth: CGFloat { 760 }
+
     // MARK: – Header
 
     /// The collection's art behind the title. It reaches up under the status
@@ -53,7 +59,7 @@ struct CollectionPage<Art: View, Content: View>: View {
     /// plain dark ground. Scrolls away with the title.
     private var headerArt: some View {
         Color.clear
-            .frame(height: 380)
+            .frame(height: isRoomy ? 560 : 380)
             .overlay { art }
             .overlay {
                 // Keeps the title readable over bright skies.
@@ -110,11 +116,11 @@ struct CollectionPage<Art: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 28, weight: .semibold, design: .serif))
+                    .font(.system(size: isRoomy ? 42 : 28, weight: .semibold, design: .serif))
                     .foregroundColor(.creamWhite)
                 if let series {
                     Text(series)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15 * scale, weight: .semibold, design: .rounded))
                         .foregroundColor(.creamWhite.opacity(0.75))
                 }
             }
@@ -126,16 +132,16 @@ struct CollectionPage<Art: View, Content: View>: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 72)
+        .padding(.top, isRoomy ? 220 : 72)
     }
 
     private func playAllButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: "play.fill")
-                    .font(.system(size: 10))
+                    .font(.system(size: 10 * scale))
                 Text("Play All")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13 * scale, weight: .semibold, design: .rounded))
             }
             .foregroundColor(.warmBlack)
             .padding(.horizontal, 14)
@@ -154,9 +160,9 @@ struct CollectionPage<Art: View, Content: View>: View {
     private var summaryChip: some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 11))
+                .font(.system(size: 11 * scale))
             Text(summary)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(.system(size: 13 * scale, weight: .medium, design: .rounded))
         }
         .foregroundColor(.mutedGold)
         .padding(.horizontal, 12)

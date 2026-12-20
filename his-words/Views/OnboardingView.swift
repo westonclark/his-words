@@ -3,6 +3,7 @@ import SwiftUI
 struct OnboardingView: View {
     @EnvironmentObject var appState: AppState
     @State private var page = 0
+    @Environment(\.typeScale) private var scale
 
     private let pages: [(icon: String, title: String, body: String)] = [
         (
@@ -42,6 +43,7 @@ struct OnboardingView: View {
                 Spacer()
 
                 actionButton
+                    .centredColumn(440)
                     .padding(.horizontal, 32)
                     .padding(.bottom, 52)
             }
@@ -69,7 +71,7 @@ struct OnboardingView: View {
             }
         } label: {
             Text(page < pages.count - 1 ? "Continue" : "Start Listening")
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(.system(size: 17 * scale, weight: .semibold, design: .rounded))
                 .foregroundColor(.warmBlack)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
@@ -81,29 +83,31 @@ struct OnboardingView: View {
 
 private struct OnboardingPageView: View {
     let page: (icon: String, title: String, body: String)
+    @Environment(\.typeScale) private var scale
 
     var body: some View {
         VStack(spacing: 24) {
             ZStack {
                 Circle()
                     .fill(Color.charcoal)
-                    .frame(width: 96, height: 96)
+                    .frame(width: 96 * scale, height: 96 * scale)
                 Image(systemName: page.icon)
-                    .font(.system(size: 36))
+                    .font(.system(size: 36 * scale))
                     .foregroundColor(.mutedGold)
             }
 
             Text(page.title)
-                .font(.system(size: 30, weight: .semibold, design: .serif))
+                .font(.system(size: 30 * scale, weight: .semibold, design: .serif))
                 .foregroundColor(.creamWhite)
                 .multilineTextAlignment(.center)
 
             Text(page.body)
-                .font(.system(size: 16, design: .rounded))
+                .font(.system(size: 16 * scale, design: .rounded))
                 .foregroundColor(.mutedCream)
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
         }
         .padding(.horizontal, 36)
+        .frame(maxWidth: 560)
     }
 }

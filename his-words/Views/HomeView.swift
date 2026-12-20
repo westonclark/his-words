@@ -6,6 +6,9 @@ struct HomeView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var storeKit: StoreKitManager
     @Environment(\.openURL) private var openURL
+    @Environment(\.isRoomy) private var isRoomy
+    @Environment(\.typeScale) private var scale
+    @Environment(\.pageMargin) private var margin
 
     @EnvironmentObject var playlists: PlaylistStore
 
@@ -20,7 +23,7 @@ struct HomeView: View {
                 AppBackground()
 
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: isRoomy ? 44 : 32) {
                         header
 
                         featuredSection
@@ -31,6 +34,7 @@ struct HomeView: View {
 
                         playlistSection
                     }
+                    .centredColumn(1000)
                     .padding(.bottom, audio.currentTrack != nil ? 100 : 32)
                 }
             }
@@ -88,10 +92,10 @@ struct HomeView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("His Words")
-                    .font(.system(size: 32, weight: .semibold, design: .serif))
+                    .font(.system(size: 32 * scale, weight: .semibold, design: .serif))
                     .foregroundColor(.creamWhite)
                 Text("Daily Biblical Affirmations")
-                    .font(.system(size: 15, design: .rounded))
+                    .font(.system(size: 15 * scale, design: .rounded))
                     .foregroundColor(.mutedCream)
             }
 
@@ -103,9 +107,9 @@ struct HomeView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "sparkles")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 11 * scale, weight: .semibold))
                         Text("Get Premium")
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(.system(size: 13 * scale, weight: .semibold, design: .rounded))
                     }
                     .foregroundColor(.warmBlack)
                     .padding(.horizontal, 12)
@@ -119,7 +123,7 @@ struct HomeView: View {
                     isShowingAccount = true
                 } label: {
                     Image(systemName: "person")
-                        .font(.system(size: 16, weight: .regular))
+                        .font(.system(size: 16 * scale, weight: .regular))
                         .foregroundColor(.mutedCream)
                         .frame(width: 40, height: 40)
                         .liquidGlass(in: Circle(), clear: true)
@@ -139,8 +143,8 @@ struct HomeView: View {
                 .padding(.top, -2)  // centres the circle on the "His Words" line
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.horizontal, margin)
+        .padding(.top, isRoomy ? 28 : 8)
     }
 
     private var featuredSection: some View {
@@ -151,7 +155,7 @@ struct HomeView: View {
                 FeaturedTopicCard(topic: .featured)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, margin)
         }
     }
 
@@ -164,9 +168,9 @@ struct HomeView: View {
             if playlists.playlists.isEmpty {
                 Button { isNamingPlaylist = true } label: { NewPlaylistRow() }
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, margin)
             } else {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                LazyVGrid(columns: columns(isRoomy ? 3 : 2), spacing: gridSpacing) {
                     ForEach(playlists.playlists) { playlist in
                         NavigationLink(value: playlist.id) {
                             PlaylistCard(playlist: playlist)
@@ -176,40 +180,67 @@ struct HomeView: View {
                     Button { isNamingPlaylist = true } label: { NewPlaylistCard() }
                         .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, margin)
             }
         }
     }
 
-    /// One home screen section: its collections in a two-column grid, in
-    /// catalog order.
+    private var gridSpacing: CGFloat { isRoomy ? 18 : 12 }
+
+    private func columns(_ count: Int) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: isRoomy ? gridSpacing : nil), count: count)
+    }
+
+    /// One home screen section: its collections in a grid, in catalog order.
     private func topicSection(_ section: Topic.Section) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let topics = Topic.allCases.filter { $0.section == section }
+        return VStack(alignment: .leading, spacing: 12) {
             sectionLabel(section.rawValue)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach(Topic.allCases.filter { $0.section == section }) { topic in
-                    if topic.isAvailable {
-                        NavigationLink(value: topic) {
-                            TopicCard(topic: topic)
-                        }
-                        .buttonStyle(.plain)
+            if isRoomy {
+                // Three across, or a wide pair. What's coming gets a slim row of
+                // its own, so it doesn't push the rest down the page.
+                let available = topics.filter(\.isAvailable)
+                let coming = topics.filter { !$0.isAvailable }
+                VStack(spacing: gridSpacing) {
+                    if available.count == 2 {
+                        topicGrid(available, columns: 2, aspectRatio: 1.5)
                     } else {
-                        TopicCard(topic: topic)
+                        topicGrid(available, columns: 3)
+                    }
+                    if !coming.isEmpty {
+                        topicGrid(coming, columns: 2, aspectRatio: 3.6)
                     }
                 }
+            } else {
+                topicGrid(topics, columns: 2)
             }
-            .padding(.horizontal, 20)
         }
+    }
+
+    private func topicGrid(_ topics: [Topic], columns count: Int, aspectRatio: CGFloat = 1) -> some View {
+        LazyVGrid(columns: columns(count), spacing: gridSpacing) {
+            ForEach(topics) { topic in
+                if topic.isAvailable {
+                    NavigationLink(value: topic) {
+                        TopicCard(topic: topic, aspectRatio: aspectRatio)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    TopicCard(topic: topic, aspectRatio: aspectRatio)
+                }
+            }
+        }
+        .padding(.horizontal, margin)
     }
 
     private func sectionLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .font(.system(size: 13 * scale, weight: .semibold, design: .rounded))
             .foregroundColor(.mutedCream)
             .tracking(1.5)
             .textCase(.uppercase)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, margin)
     }
 }
 
@@ -217,11 +248,13 @@ struct HomeView: View {
 
 private struct FeaturedTopicCard: View {
     let topic: Topic
+    @Environment(\.isRoomy) private var isRoomy
+    @Environment(\.typeScale) private var scale
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             TopicArt(topic: topic)
-                .frame(height: 200)
+                .frame(height: isRoomy ? 340 : 200)
                 .overlay(
                     LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
                 )
@@ -229,31 +262,33 @@ private struct FeaturedTopicCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(topic.name)
-                    .font(.system(size: 24, weight: .semibold, design: .serif))
+                    .font(.system(size: isRoomy ? 36 : 24, weight: .semibold, design: .serif))
                     .foregroundColor(.creamWhite)
                 Text(topic.subtitle)
-                    .font(.system(size: 14, design: .rounded))
+                    .font(.system(size: 14 * scale, design: .rounded))
                     .foregroundColor(.creamWhite.opacity(0.75))
             }
-            .padding(20)
+            .padding(isRoomy ? 28 : 20)
         }
     }
 }
 
 private struct TopicCard: View {
     let topic: Topic
+    var aspectRatio: CGFloat = 1
+    @Environment(\.typeScale) private var scale
 
     var body: some View {
         Color.clear
-            .aspectRatio(1, contentMode: .fit)
-            .overlay { TopicArt(topic: topic) }
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            .overlay { TopicArt(topic: topic, showsIcon: aspectRatio < 2) }
             .overlay(
                 LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
             )
             .overlay(alignment: .topTrailing) {
                 if !topic.isAvailable {
                     Text("Coming Soon")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(.system(size: 9 * scale, weight: .bold, design: .rounded))
                         .foregroundColor(.mutedGold)
                         .tracking(1.1)
                         .textCase(.uppercase)
@@ -267,14 +302,14 @@ private struct TopicCard: View {
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(topic.name)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15 * scale, weight: .semibold, design: .rounded))
                         .foregroundColor(.creamWhite)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)  // long names on small phones
                     // Smaller than the name so the series fits on one line.
                     if let series = topic.series {
                         Text(series)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
                             .foregroundColor(.creamWhite.opacity(0.75))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -289,6 +324,7 @@ private struct TopicCard: View {
 
 private struct PlaylistCard: View {
     let playlist: Playlist
+    @Environment(\.typeScale) private var scale
 
     var body: some View {
         Color.clear
@@ -300,12 +336,12 @@ private struct PlaylistCard: View {
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(playlist.name)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 15 * scale, weight: .semibold, design: .rounded))
                         .foregroundColor(.creamWhite)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Text(playlist.summary)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
                         .foregroundColor(.creamWhite.opacity(0.75))
                 }
                 .padding(14)
@@ -315,16 +351,18 @@ private struct PlaylistCard: View {
 }
 
 private struct NewPlaylistCard: View {
+    @Environment(\.typeScale) private var scale
+
     var body: some View {
         Color.creamWhite.opacity(0.04)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 VStack(spacing: 10) {
                     Image(systemName: "plus")
-                        .font(.system(size: 24, weight: .light))
+                        .font(.system(size: 24 * scale, weight: .light))
                         .foregroundColor(.mutedGold)
                     Text("New Playlist")
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.system(size: 14 * scale, weight: .semibold, design: .rounded))
                         .foregroundColor(.creamWhite.opacity(0.75))
                 }
             }
@@ -338,17 +376,19 @@ private struct NewPlaylistCard: View {
 }
 
 private struct NewPlaylistRow: View {
+    @Environment(\.typeScale) private var scale
+
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: "plus")
-                .font(.system(size: 18, weight: .medium))
+                .font(.system(size: 18 * scale, weight: .medium))
                 .foregroundColor(.mutedGold)
             VStack(alignment: .leading, spacing: 2) {
                 Text("New Playlist")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15 * scale, weight: .semibold, design: .rounded))
                     .foregroundColor(.creamWhite)
                 Text("Gather your favorite affirmations")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(.system(size: 13 * scale, design: .rounded))
                     .foregroundColor(.creamWhite.opacity(0.65))
             }
             Spacer()

@@ -11,6 +11,8 @@ private enum PlayerMode: String, CaseIterable, Identifiable {
 struct PlayerView: View {
     @EnvironmentObject var audio: AudioPlayerService
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isRoomy) private var isRoomy
+    @Environment(\.typeScale) private var scale
     @State private var dragOffset: CGFloat = 0
     /// The affirmation being added to a playlist, while that sheet is open.
     @State private var trackToSave: Track?
@@ -21,6 +23,8 @@ struct PlayerView: View {
     @State private var backgroundFade: Double = 1
 
     private let dismissThreshold: CGFloat = 140
+    private let controlsWidth: CGFloat = 640
+    private var bottomInset: CGFloat { isRoomy ? 72 : 48 }
 
     var body: some View {
         ZStack {
@@ -115,12 +119,15 @@ struct PlayerView: View {
                 ScenePicker(selection: context.ambience) { audio.setAmbience($0) }
                     .padding(.bottom, 8)
                 voiceOptions(context: context)
+                    .centredColumn(controlsWidth)
             }
 
             progressBar
+                .centredColumn(controlsWidth)
 
             controls
-                .padding(.bottom, 48)
+                .centredColumn(controlsWidth)
+                .padding(.bottom, bottomInset)
         }
     }
 
@@ -130,17 +137,22 @@ struct PlayerView: View {
                 .padding(.horizontal, -24)  // pages swipe from edge to edge
 
             guidedControls
-                .padding(.bottom, 48)
+                .centredColumn(controlsWidth)
+                .padding(.bottom, bottomInset)
         }
     }
 
     private func backgroundPhoto(_ imageName: String) -> some View {
-        Image(imageName)
-            .resizable()
-            .aspectRatio(contentMode: .fill)
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .scaleEffect(HealingAlbum.coverZoom(for: imageName), anchor: .top)
-            .clipped() // Cuts off the horizontal overflow
+        // An overlay, so a photo taller than the screen (on iPad) can't stretch
+        // the player and push its controls off the edges.
+        Color.clear
+            .overlay {
+                Image(imageName)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .scaleEffect(HealingAlbum.coverZoom(for: imageName), anchor: .top)
+            }
+            .clipped()
             .ignoresSafeArea()
     }
 
@@ -182,7 +194,7 @@ struct PlayerView: View {
                 dismiss()
             } label: {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 18 * scale, weight: .semibold))
                     .foregroundColor(.creamWhite.opacity(0.8))
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
@@ -195,7 +207,7 @@ struct PlayerView: View {
                     trackToSave = track
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(size: 18 * scale, weight: .semibold))
                         .foregroundColor(.creamWhite.opacity(0.8))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -253,19 +265,19 @@ struct PlayerView: View {
     private func trackInfo(track: Track) -> some View {
         VStack(spacing: 8) {
             Text(track.title)
-                .font(.system(size: 28, weight: .semibold, design: .serif))
+                .font(.system(size: isRoomy ? 46 : 28, weight: .semibold, design: .serif))
                 .foregroundColor(.creamWhite)
                 .minimumScaleFactor(0.7)
 
             if let verse = track.verse {
                 Text(verse)
-                    .font(.system(size: 16, design: .rounded))
+                    .font(.system(size: 16 * scale, design: .rounded))
                     .foregroundColor(.creamWhite.opacity(0.72))
             }
 
             if audio.currentPlaylistTotalCount > 1 {
                 Text("\(audio.currentIndex + 1) of \(audio.currentPlaylistTotalCount)")
-                    .font(.system(size: 12, design: .rounded))
+                    .font(.system(size: 12 * scale, design: .rounded))
                     .foregroundColor(.creamWhite.opacity(0.45))
                     .padding(.top, 2)
             }
@@ -330,7 +342,7 @@ struct PlayerView: View {
                      ? "-" + formatTime(max(audio.playbackDuration - audio.playbackTime, 0))
                      : "--:--")
             }
-            .font(.system(size: 12, design: .rounded))
+            .font(.system(size: 12 * scale, design: .rounded))
             .foregroundColor(.creamWhite.opacity(0.55))
             .monospacedDigit()
         }
@@ -352,12 +364,12 @@ struct PlayerView: View {
 
             Spacer()
 
-            HStack(spacing: 40) {
+            HStack(spacing: 40 * scale) {
                 Button {
                     audio.previous()
                 } label: {
                     Image(systemName: "backward.end.fill")
-                        .font(.system(size: 22))
+                        .font(.system(size: 22 * scale))
                         .foregroundColor(hasMultipleTracks ? .creamWhite : .creamWhite.opacity(0.25))
                         .frame(width: 44, height: 44)
                 }
@@ -369,9 +381,9 @@ struct PlayerView: View {
                     ZStack {
                         Circle()
                             .fill(Color.creamWhite)
-                            .frame(width: 68, height: 68)
+                            .frame(width: 68 * scale, height: 68 * scale)
                         Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 26))
+                            .font(.system(size: 26 * scale))
                             .foregroundColor(.warmBlack)
                             .offset(x: audio.isPlaying ? 0 : 2)
                     }
@@ -381,7 +393,7 @@ struct PlayerView: View {
                     audio.next()
                 } label: {
                     Image(systemName: "forward.end.fill")
-                        .font(.system(size: 22))
+                        .font(.system(size: 22 * scale))
                         .foregroundColor(hasMultipleTracks ? .creamWhite : .creamWhite.opacity(0.25))
                         .frame(width: 44, height: 44)
                 }
@@ -394,7 +406,7 @@ struct PlayerView: View {
                 audio.cycleRepeatMode()
             } label: {
                 Image(systemName: audio.repeatMode == .one ? "repeat.1" : "repeat")
-                    .font(.system(size: 22))
+                    .font(.system(size: 22 * scale))
                     .foregroundColor(audio.repeatMode == .off ? .creamWhite.opacity(0.45) : .mutedGold)
                     .frame(width: 44, height: 44)
             }
@@ -413,7 +425,7 @@ struct PlayerView: View {
             guidedSkip("chevron.left", label: "Previous", to: audio.currentIndex - 1)
             Spacer()
             Text("\(audio.currentIndex + 1) of \(audio.currentPlaylist.count)")
-                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .font(.system(size: 14 * scale, weight: .medium, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(.white.opacity(0.75))
             Spacer()
@@ -428,7 +440,7 @@ struct PlayerView: View {
             withAnimation { audio.showGuided(at: index) }
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: 22 * scale, weight: .semibold))
                 .foregroundColor(.white.opacity(isAvailable ? 1 : 0.25))
                 .frame(width: 60, height: 60)
                 .contentShape(Rectangle())
@@ -461,6 +473,7 @@ private struct SegmentedToggle<Option: Identifiable & Equatable>: View {
     let selection: Option
     let label: KeyPath<Option, String>
     let onSelect: (Option) -> Void
+    @Environment(\.typeScale) private var scale
 
     @Namespace private var indicator
 
@@ -472,10 +485,10 @@ private struct SegmentedToggle<Option: Identifiable & Equatable>: View {
                     onSelect(option)
                 } label: {
                     Text(option[keyPath: label])
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.system(size: 12 * scale, weight: .medium, design: .rounded))
                         .foregroundColor(isSelected ? .creamWhite : .creamWhite.opacity(0.5))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, 12 * scale)
+                        .padding(.vertical, 6 * scale)
                         .background {
                             if isSelected {
                                 Capsule()
@@ -504,6 +517,7 @@ private struct SegmentedToggle<Option: Identifiable & Equatable>: View {
 private struct ScenePicker: View {
     let selection: Ambience
     let onSelect: (Ambience) -> Void
+    @Environment(\.typeScale) private var scale
 
     @State private var isOpen = false
 
@@ -518,7 +532,7 @@ private struct ScenePicker: View {
                 HStack(spacing: 5) {
                     Text("Scene")
                     Image(systemName: "chevron.up")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 10 * scale, weight: .semibold))
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
                 .foregroundColor(.creamWhite.opacity(0.8))
@@ -531,7 +545,7 @@ private struct ScenePicker: View {
             .accessibilityValue(selection.displayName)
             .accessibilityHint(isOpen ? "Closes the list" : "Opens the list")
         }
-        .font(.system(size: 13, weight: .medium, design: .rounded))
+        .font(.system(size: 13 * scale, weight: .medium, design: .rounded))
     }
 
     private var sceneList: some View {
@@ -557,7 +571,7 @@ private struct ScenePicker: View {
             }
         }
         .padding(3)
-        .frame(width: 160)
+        .frame(width: 160 * scale)
         .background(RoundedRectangle(cornerRadius: 17).fill(.ultraThinMaterial))
         .environment(\.colorScheme, .dark)
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.creamWhite.opacity(0.1), lineWidth: 1))

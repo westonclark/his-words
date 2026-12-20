@@ -9,6 +9,7 @@ struct PlaylistView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var playlists: PlaylistStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.typeScale) private var scale
 
     @State private var showPlayer = false
     @State private var isAdding = false
@@ -80,10 +81,10 @@ struct PlaylistView: View {
         Button { isAdding = true } label: {
             HStack(spacing: 14) {
                 Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .semibold))
-                    .frame(width: 28)
+                    .font(.system(size: 16 * scale, weight: .semibold))
+                    .frame(width: 28 * scale)
                 Text("Add Affirmations")
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .font(.system(size: 16 * scale, weight: .semibold, design: .rounded))
                 Spacer()
             }
             .foregroundColor(.mutedGold)

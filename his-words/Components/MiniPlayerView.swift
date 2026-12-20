@@ -3,6 +3,7 @@ import SwiftUI
 struct MiniPlayerView: View {
     @EnvironmentObject var audio: AudioPlayerService
     let onTap: () -> Void
+    @Environment(\.typeScale) private var scale
 
     var body: some View {
         if let track = audio.currentTrack {
@@ -26,7 +27,7 @@ struct MiniPlayerView: View {
                         } else {
                             Image(systemName: track.category.icon)
                                 .foregroundColor(.creamWhite.opacity(0.85))
-                                .font(.system(size: 16))
+                                .font(.system(size: 16 * scale))
                         }
                         // Now-playing mark: moving while it plays, still when paused.
                         Circle()
@@ -34,16 +35,16 @@ struct MiniPlayerView: View {
                             .frame(width: 44, height: 44)
                         Image(systemName: "waveform")
                             .foregroundColor(.creamWhite.opacity(0.9))
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.system(size: 16 * scale, weight: .medium))
                             .symbolEffect(.variableColor.iterative, isActive: audio.isPlaying)
                     }
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(track.title)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .font(.system(size: 14 * scale, weight: .semibold, design: .rounded))
                             .foregroundColor(.creamWhite)
                         Text(track.verse ?? track.category.displayName)
-                            .font(.system(size: 12, design: .rounded))
+                            .font(.system(size: 12 * scale, design: .rounded))
                             .foregroundColor(.mutedCream)
                     }
 
@@ -54,7 +55,7 @@ struct MiniPlayerView: View {
                     } label: {
                         Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill")
                             .foregroundColor(.creamWhite)
-                            .font(.system(size: 20))
+                            .font(.system(size: 20 * scale))
                             .frame(width: 44, height: 44)
                     }
                 }
@@ -64,6 +65,7 @@ struct MiniPlayerView: View {
                 .liquidGlass(in: Capsule())
                 .environment(\.colorScheme, .dark)
                 .padding(.horizontal, 12)
+                .centredColumn(600)
             }
             .buttonStyle(.plain)
         }

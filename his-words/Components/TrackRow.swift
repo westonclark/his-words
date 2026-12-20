@@ -7,6 +7,7 @@ struct TrackRow: View {
     let isCurrent: Bool
     let isPlaying: Bool
     let onPlay: () -> Void
+    @Environment(\.typeScale) private var scale
 
     var body: some View {
         Button(action: onPlay) { label }
@@ -27,16 +28,16 @@ struct TrackRow: View {
                         .foregroundColor(.creamWhite.opacity(0.65))
                 }
             }
-            .font(.system(size: 15, weight: .medium, design: .rounded))
-            .frame(width: 28)
+            .font(.system(size: 15 * scale, weight: .medium, design: .rounded))
+            .frame(width: 28 * scale)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(track.title)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .font(.system(size: 16 * scale, weight: .semibold, design: .rounded))
                     .foregroundColor(isCurrent ? .mutedGold : .creamWhite)
                 if let verse = track.verse {
                     Text(verse)
-                        .font(.system(size: 13, design: .rounded))
+                        .font(.system(size: 13 * scale, design: .rounded))
                         .foregroundColor(.creamWhite.opacity(0.65))
                 }
             }
@@ -45,7 +46,7 @@ struct TrackRow: View {
             Spacer(minLength: 8)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.vertical, 12 * scale)
         .contentShape(Rectangle())
     }
 }

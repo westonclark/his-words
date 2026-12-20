@@ -22,7 +22,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
     /// Which home screen section a collection is listed under.
     enum Section: String, CaseIterable {
         case affirmations = "Affirmations"
-        case calmingFrequencies = "Calming Frequencies"
+        case natureSounds = "Nature Sounds"
     }
 
     var section: Section {
@@ -30,7 +30,7 @@ enum Topic: String, CaseIterable, Identifiable, Hashable {
         case .biblicalAffirmations, .childOfAKing, .paulsPrayers, .proverbs, .confidence:
             return .affirmations
         case .healingFrequencies, .piano:
-            return .calmingFrequencies
+            return .natureSounds
         }
     }
 

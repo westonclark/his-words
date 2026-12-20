@@ -14,6 +14,9 @@ struct CollectionView: View {
     @EnvironmentObject var trial: TrialService
     @EnvironmentObject var appState: AppState
 
+    @Environment(\.isRoomy) private var isRoomy
+    @Environment(\.typeScale) private var scale
+
     @State private var showPlayer = false
 
     var body: some View {
@@ -51,13 +54,27 @@ struct CollectionView: View {
         VStack(alignment: .leading, spacing: 0) {
             sectionLabel("NATURE SOUNDS")
 
-            ForEach(Ambience.allCases) { ambience in
-                Button {
-                    startPlayback(ambience)
-                } label: {
-                    AmbienceRow(ambience: ambience)
+            if isRoomy {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 18), GridItem(.flexible())], spacing: 18) {
+                    ForEach(Ambience.allCases) { ambience in
+                        Button {
+                            startPlayback(ambience)
+                        } label: {
+                            AmbienceCard(ambience: ambience)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 20)
+            } else {
+                ForEach(Ambience.allCases) { ambience in
+                    Button {
+                        startPlayback(ambience)
+                    } label: {
+                        AmbienceRow(ambience: ambience)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }
@@ -65,7 +82,7 @@ struct CollectionView: View {
 
     private func sectionLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
             .tracking(1.2)
             .foregroundColor(.mutedCream)
             .padding(.horizontal, 20)
@@ -185,5 +202,44 @@ private struct AmbienceRow: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
+    }
+}
+
+/// The same sound as a photo card, where there's room for one.
+private struct AmbienceCard: View {
+    let ambience: Ambience
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1.25, contentMode: .fit)
+            .overlay {
+                Image(ambience.imageName)
+                    .resizable()
+                    .scaledToFill()
+                    .allowsHitTesting(false)
+            }
+            .overlay(
+                LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
+            )
+            .overlay(alignment: .bottom) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(ambience.displayName)
+                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .foregroundColor(.creamWhite)
+                        Text(ambience.soundDescription)
+                            .font(.system(size: 15, design: .rounded))
+                            .foregroundColor(.creamWhite.opacity(0.75))
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 34))
+                        .foregroundColor(.mutedGold)
+                }
+                .padding(18)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .contentShape(Rectangle())
     }
 }

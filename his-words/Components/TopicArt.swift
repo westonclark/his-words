@@ -5,6 +5,8 @@ import SwiftUI
 /// whatever frame it's given.
 struct TopicArt: View {
     let topic: Topic
+    /// Off for slim cards, where the icon would sit behind the name.
+    var showsIcon = true
 
     var body: some View {
         Color.clear
@@ -23,9 +25,11 @@ struct TopicArt: View {
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
-                    Image(systemName: topic.icon)
-                        .font(.system(size: 34))
-                        .foregroundColor(.creamWhite.opacity(0.22))
+                    if showsIcon {
+                        Image(systemName: topic.icon)
+                            .font(.system(size: 34))
+                            .foregroundColor(.creamWhite.opacity(0.22))
+                    }
                 }
             }
             .clipped()
