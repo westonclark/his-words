@@ -23,6 +23,11 @@ final class AudioPlayerService: ObservableObject {
     @Published var playbackTime: TimeInterval = 0
     @Published var playbackDuration: TimeInterval = 0
 
+    /// Shows the affirmations as text to say aloud, with nothing playing. The
+    /// queue stays empty throughout; `currentIndex` still tracks the place in
+    /// the list. Kept between lists until turned off or the app is relaunched.
+    @Published private(set) var isGuided = false
+
     /// What is playing and how — drives the voice / person toggles in the player.
     @Published private(set) var context: PlaybackContext?
 
@@ -157,6 +162,8 @@ final class AudioPlayerService: ObservableObject {
     func play(playlist: [Track], startingAt index: Int = 0, localURLs: [UUID: URL] = [:], imageName: String? = nil, totalCount: Int = 0) {
         localURLOverrides = localURLs
         currentPlaylist = playlist
+        // Music and nature sounds have no words to show.
+        if isGuided, !playlist.allSatisfy({ GuidedDeclaration.for($0) != nil }) { isGuided = false }
         playlistImageName = imageName
         currentPlaylistTotalCount = totalCount > 0 ? totalCount : playlist.count
         rebuildQueue(startingAt: index)
@@ -170,6 +177,7 @@ final class AudioPlayerService: ObservableObject {
     }
 
     func togglePlayPause() {
+        if isGuided { return setGuided(false) }
         guard player.currentItem != nil else {
             // Playback ran off the end of a non-looping playlist: the queue is
             // empty, so pressing play again starts over from the top.
@@ -214,7 +222,9 @@ final class AudioPlayerService: ObservableObject {
     /// advances rather than rebuilding.
     func next() {
         guard !currentPlaylist.isEmpty, canResumePlayback() else { return }
-        if currentIndex + 1 < currentPlaylist.count {
+        if isGuided {
+            rebuildQueue(startingAt: currentIndex + 1)
+        } else if currentIndex + 1 < currentPlaylist.count {
             player.advanceToNextItem()
             // Sync now rather than waiting on the KVO hop, so a quick second
             // skip sees the new index and finds the following track queued.
@@ -270,6 +280,21 @@ final class AudioPlayerService: ObservableObject {
         sessionSeconds = 0
     }
 
+    // MARK: – Guided
+
+    /// Switches between listening and reading, staying on the same affirmation.
+    /// Going back to listening starts it from the beginning.
+    func setGuided(_ guided: Bool) {
+        guard guided != isGuided, guided || canResumePlayback() else { return }
+        isGuided = guided
+        rebuildQueue(startingAt: currentIndex)
+    }
+
+    func showGuided(at index: Int) {
+        guard isGuided, index != currentIndex else { return }
+        rebuildQueue(startingAt: index)
+    }
+
     private func canResumePlayback() -> Bool {
         guard isPlaybackAllowed?() ?? true else {
             onPlaybackBlocked?()
@@ -307,6 +332,13 @@ final class AudioPlayerService: ObservableObject {
 
         isRebuilding = true
         clearQueue()
+        if isGuided {
+            isRebuilding = false
+            currentIndex = start
+            setCurrentTrack(currentPlaylist[start])
+            updateNowPlayingInfo()
+            return
+        }
         nextIndexToEnqueue = start
         enqueueTracks(through: start + tracksQueuedAhead)
         isRebuilding = false
@@ -340,7 +372,7 @@ final class AudioPlayerService: ObservableObject {
     /// Shows the track with its own cover, or the playlist's if it has none.
     private func setCurrentTrack(_ track: Track) {
         currentTrack = track
-        let imageName = track.imageName ?? playlistImageName
+        let imageName = isGuided ? GuidedDeclaration.imageName : track.imageName ?? playlistImageName
         if currentPlaylistImageName != imageName { currentPlaylistImageName = imageName }
     }
 
@@ -396,6 +428,7 @@ final class AudioPlayerService: ObservableObject {
     }
 
     private func currentItemChanged() {
+        guard !isGuided else { return }
         guard let item = player.currentItem else {
             // Queue drained: loop back to the top, or hold at the end of the
             // last track rather than clearing it (which would blank the player).
@@ -465,7 +498,7 @@ final class AudioPlayerService: ObservableObject {
     }
 
     private func updateNowPlayingInfo() {
-        guard currentTrack != nil else {
+        guard currentTrack != nil, !isGuided else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }

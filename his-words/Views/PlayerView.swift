@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// Hear the affirmation, or read it and say it yourself.
+private enum PlayerMode: String, CaseIterable, Identifiable {
+    case listen = "Listen"
+    case guided = "Read"
+
+    var id: String { rawValue }
+}
+
 struct PlayerView: View {
     @EnvironmentObject var audio: AudioPlayerService
     @Environment(\.dismiss) private var dismiss
@@ -40,31 +48,28 @@ struct PlayerView: View {
                 .ignoresSafeArea()
             }
 
+            // Reading needs more contrast than a title does.
+            Color.black.opacity(audio.isGuided ? 0.5 : 0)
+                .ignoresSafeArea()
+                .animation(.easeInOut(duration: 0.5), value: audio.isGuided)
+
             VStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    dragHandle
+                dragHandle
+                    .contentShape(Rectangle())
+                    .gesture(dismissDrag)
 
-                    Spacer()
-
-                    if let track = audio.currentTrack {
-                        trackInfo(track: track)
+                // Stacked, so one fades out in place as the other fades in.
+                ZStack {
+                    if audio.isGuided {
+                        guidedContent
+                            .transition(.opacity)
+                    } else {
+                        listenContent
+                            .transition(.opacity)
                     }
-
-                    Spacer()
                 }
-                .contentShape(Rectangle())
-                .gesture(dismissDrag)
-
-                if let context = audio.context, context.hasVoiceOptions {
-                    ScenePicker(selection: context.ambience) { audio.setAmbience($0) }
-                        .padding(.bottom, 8)
-                    voiceOptions(context: context)
-                }
-
-                progressBar
-
-                controls
-                    .padding(.bottom, 48)
+                // Matches the background photo's crossfade.
+                .animation(.easeInOut(duration: 0.5), value: audio.isGuided)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 24)
@@ -80,6 +85,44 @@ struct PlayerView: View {
             DispatchQueue.main.async {
                 withAnimation(.easeInOut(duration: 0.5)) { backgroundFade = 1 }
             }
+        }
+    }
+
+    private var listenContent: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                Spacer()
+
+                if let track = audio.currentTrack {
+                    trackInfo(track: track)
+                }
+
+                Spacer()
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .gesture(dismissDrag)
+
+            if let context = audio.context, context.hasVoiceOptions {
+                ScenePicker(selection: context.ambience) { audio.setAmbience($0) }
+                    .padding(.bottom, 8)
+                voiceOptions(context: context)
+            }
+
+            progressBar
+
+            controls
+                .padding(.bottom, 48)
+        }
+    }
+
+    private var guidedContent: some View {
+        VStack(spacing: 0) {
+            GuidedView()
+                .padding(.horizontal, -24)  // pages swipe from edge to edge
+
+            guidedControls
+                .padding(.bottom, 48)
         }
     }
 
@@ -112,10 +155,20 @@ struct PlayerView: View {
 
     private var dragHandle: some View {
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(Color.creamWhite.opacity(0.25))
-                .frame(width: 36, height: 5)
-                .frame(maxWidth: .infinity)
+            Group {
+                if let track = audio.currentTrack, GuidedDeclaration.for(track) != nil {
+                    SegmentedToggle(
+                        options: PlayerMode.allCases,
+                        selection: audio.isGuided ? .guided : .listen,
+                        label: \.rawValue
+                    ) { audio.setGuided($0 == .guided) }
+                } else {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Color.creamWhite.opacity(0.25))
+                        .frame(width: 36, height: 5)
+                }
+            }
+            .frame(maxWidth: .infinity)
 
             Button {
                 dismiss()
@@ -336,6 +389,36 @@ struct PlayerView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
+    }
+
+    /// Skip buttons around the place in the list. Swiping does the same.
+    private var guidedControls: some View {
+        HStack {
+            guidedSkip("chevron.left", label: "Previous", to: audio.currentIndex - 1)
+            Spacer()
+            Text("\(audio.currentIndex + 1) of \(audio.currentPlaylist.count)")
+                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(.white.opacity(0.75))
+            Spacer()
+            guidedSkip("chevron.right", label: "Next", to: audio.currentIndex + 1)
+        }
+        .padding(.top, 8)
+    }
+
+    private func guidedSkip(_ icon: String, label: String, to index: Int) -> some View {
+        let isAvailable = audio.currentPlaylist.indices.contains(index)
+        return Button {
+            withAnimation { audio.showGuided(at: index) }
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundColor(.white.opacity(isAvailable ? 1 : 0.25))
+                .frame(width: 60, height: 60)
+                .contentShape(Rectangle())
+        }
+        .disabled(!isAvailable)
+        .accessibilityLabel(label)
     }
 
     private var hasMultipleTracks: Bool { audio.currentPlaylist.count > 1 }
