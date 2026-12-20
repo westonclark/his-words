@@ -1161,20 +1161,22 @@ private let secondPersonTracks: [AffirmationTrack] = [
 // MARK: – Paul's Prayers
 
 /// Both voices and both person-forms share one sequence; only the folder differs.
+/// File names keep the original titles: renaming one breaks saved playlists and
+/// downloads, so retitle here only.
 private let paulsPrayersRecordings: [VoiceRecording] = [
-    .init(file: "01-joy-and-peace-romans-15-13", title: "Joy & Peace", verse: "Romans 15:13"),
+    .init(file: "01-joy-and-peace-romans-15-13", title: "Full of Joy & Peace", verse: "Romans 15:13"),
     .init(file: "02-acknowledging-every-good-thing-in-me-in-christ-philemon-1-4_7", title: "Acknowledging Every Good Thing in Me in Christ", verse: "Philemon 1:4-7"),
-    .init(file: "03-valuable-and-powerful-ephesians-1-15_23", title: "Valuable and Powerful", verse: "Ephesians 1:15-23"),
-    .init(file: "04-strong-and-deeply-rooted-in-his-love-ephesians-3-14_21", title: "Strong & Deeply Rooted in His Love", verse: "Ephesians 3:14-21"),
-    .init(file: "05-loving-discerning-and-fruitful-philippians-1-9_11", title: "Loving, Discerning, and Fruitful", verse: "Philippians 1:9-11"),
+    .init(file: "03-valuable-and-powerful-ephesians-1-15_23", title: "Wisdom & Revelation", verse: "Ephesians 1:15-23"),
+    .init(file: "04-strong-and-deeply-rooted-in-his-love-ephesians-3-14_21", title: "Rooted and Grounded in Love", verse: "Ephesians 3:14-21"),
+    .init(file: "05-loving-discerning-and-fruitful-philippians-1-9_11", title: "Knowledge & Discernment", verse: "Philippians 1:9-11"),
     .init(file: "06-knowledge-of-gods-will-colossians-1-9_12", title: "Knowledge of God’s Will", verse: "Colossians 1:9-12"),
-    .init(file: "07-sanctified-and-favored-by-christ-1-thessalonians-5-23_24-28", title: "Sanctified and Favored by Christ", verse: "1 Thessalonians 5:23-24, 28"),
-    .init(file: "08-generosity-and-increase-2-corinthians-9-6_15", title: "Generosity and Increase", verse: "2 Corinthians 9:6-15"),
-    .init(file: "09-his-goodness-fulfilled-2-thessalonians-1-11_12", title: "His Goodness Fulfilled", verse: "2 Thessalonians 1:11-12"),
-    .init(file: "10-comforted-and-firmly-anchored-2-thessalonians-2-16_17", title: "Comforted and Firmly Anchored", verse: "2 Thessalonians 2:16-17"),
-    .init(file: "11-guarded-and-established-2-thessalonians-3-1_3", title: "Guarded & Established", verse: "2 Thessalonians 3:1-3"),
-    .init(file: "12-pray-with-confidence-1-timothy-2-1_6", title: "Pray with Confidence", verse: "1 Timothy 2:1-6"),
-    .init(file: "13-the-lord-of-peace-2-thessalonians-3-16", title: "The Lord of Peace", verse: "2 Thessalonians 3:16"),
+    .init(file: "07-sanctified-and-favored-by-christ-1-thessalonians-5-23_24-28", title: "The God of Peace", verse: "1 Thessalonians 5:23-24, 28"),
+    .init(file: "08-generosity-and-increase-2-corinthians-9-6_15", title: "Enriched in Everything", verse: "2 Corinthians 9:6-15"),
+    .init(file: "09-his-goodness-fulfilled-2-thessalonians-1-11_12", title: "Counted Worthy", verse: "2 Thessalonians 1:11-12"),
+    .init(file: "10-comforted-and-firmly-anchored-2-thessalonians-2-16_17", title: "Endless Comfort, Relief, & Hope", verse: "2 Thessalonians 2:16-17"),
+    .init(file: "11-guarded-and-established-2-thessalonians-3-1_3", title: "Delivered, Guarded, & Established", verse: "2 Thessalonians 3:1-3"),
+    .init(file: "12-pray-with-confidence-1-timothy-2-1_6", title: "Intercession", verse: "1 Timothy 2:1-6"),
+    .init(file: "13-the-lord-of-peace-2-thessalonians-3-16", title: "The Lord of Peace is with Me", verse: "2 Thessalonians 3:16"),
 ]
 
 // MARK: – As a Child of a King
